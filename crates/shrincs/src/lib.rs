@@ -33,7 +33,7 @@
 // rustc and the Rattle Rust dialect.
 
 use sha2::Sha256;
-use slhdsa::Params;
+use slhdsa::SHRINCS_STATELESS;
 
 /// Length of every seed, hash value and tree node.
 const N: usize = 16;
@@ -52,9 +52,6 @@ pub const UNBALANCED: u8 = 0;
 pub const BALANCED: u8 = 1;
 /// Deepest balanced tree.
 pub const MAX_BALANCED_DEPTH: usize = 32;
-
-// The stateless component.
-const SLH: Params = slhdsa::sha2_128(45, 5, 13, 10, 24);
 
 // FXMSS_HEIGHT, the height of the root of every stateful tree. Heights count
 // down from it, so a leaf at depth d has height 255 - d. The first byte of a
@@ -472,7 +469,7 @@ pub fn shrincs_keygen(seed: &[u8], shape: u8, depth: u8) -> Option<(Vec<u8>, Vec
     let sk_seed = &seed[0..N];
     let pk_seed = &seed[2 * N..3 * N];
     // The stateless secret key is the first 64 bytes of sk.
-    let (mut sk, mut pk) = match slhdsa::slh_keygen_internal(&SLH, sk_seed, &seed[N..2 * N], pk_seed) {
+    let (mut sk, mut pk) = match slhdsa::slh_keygen_internal(&SHRINCS_STATELESS, sk_seed, &seed[N..2 * N], pk_seed) {
         Some(keys) => keys,
         None => return None,
     };
@@ -560,7 +557,7 @@ pub fn shrincs_sign(
         return Some((sig, next));
     }
     let bound = bound_message(ctx, &sk[66..82], m);
-    match slhdsa::slh_sign_internal(&SLH, &bound, &sk[0..64], opt_rand) {
+    match slhdsa::slh_sign_internal(&SHRINCS_STATELESS, &bound, &sk[0..64], opt_rand) {
         Some(slh) => {
             let mut sig = Vec::new();
             sig.push(ROOT_HEIGHT as u8);
@@ -616,7 +613,7 @@ pub fn shrincs_verify(m: &[u8], sig: &[u8], ctx: &[u8], pk: &[u8]) -> bool {
     let height = sig[0] as usize;
     if height == ROOT_HEIGHT {
         let bound = bound_message(ctx, sf_root, m);
-        return slhdsa::slh_verify_internal(&SLH, &bound, &sig[1..sig.len()], &pk[0..32]);
+        return slhdsa::slh_verify_internal(&SHRINCS_STATELESS, &bound, &sig[1..sig.len()], &pk[0..32]);
     }
 
     let depth = ROOT_HEIGHT - height;

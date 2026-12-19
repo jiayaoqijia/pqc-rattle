@@ -86,11 +86,10 @@ pub const SLH_DSA_BLAKE2S_128S: Params =
 pub const SLH_DSA_BLAKE2S_TAGGED_128S: Params =
     Params { n: 16, h: 63, d: 7, hp: 9, a: 12, k: 14, m: 30, hash: TAGGED };
 
-/// A set with the SHA-256 functions of FIPS 205 for n = 16, but other trees.
-/// FIPS 205 does not have such sets; Bitcoin's draft BIP 363 does.
-pub const fn sha2_128(h: usize, d: usize, a: usize, k: usize, m: usize) -> Params {
-    Params { n: 16, h: h, d: d, hp: h / d, a: a, k: k, m: m, hash: SHA2 }
-}
+/// The stateless part of SHRINCS, Bitcoin's draft BIP 363: the functions of the
+/// SHA2-128 sets with other trees, good for 2^40 signatures. Not in FIPS 205.
+pub const SHRINCS_STATELESS: Params =
+    Params { n: 16, h: 45, d: 5, hp: 9, a: 13, k: 10, m: 24, hash: SHA2 };
 
 impl Params {
     /// Number of n-byte strings in a WOTS+ key or signature.
