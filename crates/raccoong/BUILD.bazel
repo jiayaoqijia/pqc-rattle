@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "raccoong",
+    deps = [
+        "@rattle//library/std",
+        "//crates/falcon",
+        "//crates/nistrng",
+        "//crates/sha2",
+        "//crates/sha3",
+    ],
+)

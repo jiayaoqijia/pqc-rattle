@@ -1,8 +1,9 @@
-// The random generator behind NIST's known-answer files, for tests only:
-// CTR_DRBG with AES-256 and no derivation function (SP 800-90A), as in the
-// `rng.c` that NIST gave to submitters. What a call returns depends on how
-// the bytes before it were split into calls, so a test has to ask for the
-// same pieces as the reference implementation.
+// The random generator behind NIST's known-answer files: CTR_DRBG with AES-256
+// and no derivation function (SP 800-90A), as in the `rng.c` that NIST gave to
+// submitters. It is for tests, and for raccoong, which defines its keys by it.
+// What a call returns depends on how the bytes before it were split into
+// calls, so a caller has to ask for the same pieces as the reference
+// implementation.
 
 use aes::Aes;
 

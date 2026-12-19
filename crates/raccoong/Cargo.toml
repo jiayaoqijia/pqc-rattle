@@ -1,0 +1,16 @@
+[package]
+name = "raccoong"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+falcon = { path = "../falcon" }
+nistrng = { path = "../nistrng" }
+sha2 = { path = "../sha2" }
+sha3 = { path = "../sha3" }

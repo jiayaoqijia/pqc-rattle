@@ -10,7 +10,8 @@
 // Plain loops and fixed-size arrays only, so the file builds with both
 // rustc and the Rattle Rust dialect.
 
-mod fpr;
+// raccoong uses some of it too.
+pub mod fpr;
 mod keygen;
 mod sign;
 
