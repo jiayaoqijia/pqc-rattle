@@ -5,8 +5,9 @@
 // for the subtrees outside it. Making it takes time and memory in
 // proportion to the range.
 //
-// The count of the search depends on the message and on values that the
-// signature shows, and on no secret.
+// The first randomizer comes from the secret key, and the signer counts up from
+// there. So the time to sign can tell which one was first. That says nothing
+// about the key unless Keccak-256 is broken.
 
 use crate::*;
 

@@ -5,7 +5,8 @@
 // TweetNaCl (public domain): sixteen limbs of 16 bits in i64, so that no
 // product needs more than 64 bits.
 //
-// No branch or index depends on the scalar or the point.
+// No branch or index depends on the scalar or the point, except that `agree`
+// refuses a result of zero.
 //
 // Plain loops and fixed-size arrays only, so the file builds with both
 // rustc and the Rattle Rust dialect.

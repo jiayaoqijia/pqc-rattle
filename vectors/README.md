@@ -115,6 +115,12 @@ Some checks were made once, on 2026-12-19, and are not in the tests:
   c719d09) passed. Another 295 use pre-hash functions that we don't have.
   The same ML-DSA cases passed again after its signing code lost two branches
   on secret values. 120,000 signatures were the same before and after.
+- The branches and addresses that depend on secrets, with Valgrind 3.22 on
+  x86-64. The README's [section on timing](../README.md#timing) has the result.
+  Of the programs that Rattle built, we ran one or two parameter sets of each
+  scheme: key generation, decapsulation or signing, and mostly encapsulation.
+  Falcon's key generation and the hybrids other than X-Wing were left out. For
+  `cargo`, each scheme ran once with `-O3`.
 - All 2,863 Wycheproof cases for ML-KEM and ML-DSA (commit cb2308f) that were
   tried gave the right result. Those on HPKE were not tried.
 - All 400 ML-DSA vectors of Ethereum's EIP-8051 gave the same keys and

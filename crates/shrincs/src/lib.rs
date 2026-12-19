@@ -89,7 +89,7 @@ fn push_all(out: &mut Vec<u8>, bytes: &[u8]) {
     }
 }
 
-// Whether two strings of the same length are equal, in constant time.
+// Whether two strings of the same length are equal. Always reads all of both.
 fn same(a: &[u8], b: &[u8]) -> bool {
     let mut diff = 0u8;
     let mut i = 0;

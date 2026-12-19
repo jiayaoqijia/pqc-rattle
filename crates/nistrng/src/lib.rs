@@ -24,13 +24,14 @@ impl Drbg {
     }
 
     fn next_block(&mut self, aes: &Aes) -> [u8; 16] {
+        // The counter can be secret, so the carry goes through all of it.
+        let mut carry = 1u32;
         let mut i = 16;
         while i > 0 {
             i -= 1;
-            self.v[i] = self.v[i].wrapping_add(1);
-            if self.v[i] != 0 {
-                break;
-            }
+            let x = self.v[i] as u32 + carry;
+            self.v[i] = x as u8;
+            carry = x >> 8;
         }
         aes.encrypt(&self.v)
     }

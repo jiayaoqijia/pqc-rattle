@@ -36,7 +36,7 @@ rules leave you to find out.
 - Return `Option` or `bool` for bad input. No input may cause a panic, so check
   every length before indexing.
 - No branch, index or division may depend on a secret. If the format forces one,
-  say so in a comment and in the README's security section.
+  say so in a comment and in the README's section on timing.
 - Write constants as plain literals or structs. Rattle refuses a constant that
   calls a `const fn` of another crate.
 - Let the caller pass in all randomness.

@@ -286,7 +286,8 @@ use them.
 ### Do I need Rattle?
 
 No. With `cargo` you get ordinary Rust, compiled by rustc, with the same tests.
-Only the build with Rattle comes with a proof.
+Only the build with Rattle comes with a proof. For seven of the schemes, rustc
+also adds [branches on secrets](#timing) that the source doesn't have.
 
 ### Why do I have to pass in the randomness?
 
@@ -342,7 +343,7 @@ generator can't give a false proof, since AnTT would refuse it.
 | Right results | Tested only |
 | No panics, whatever the input | Tested only |
 | Always ends | Not shown |
-| Constant time | Not shown; see [Security](#security) |
+| Constant time | Not shown; see [Timing](#timing) |
 
 For each scheme:
 
@@ -359,13 +360,13 @@ For each scheme:
 | HQC | Proved | Known answers of the submission | Retries | Draft |
 | FrodoKEM | Proved | Known answers of the submission | Fixed | |
 | NTRU | Proved | Known answers of the submission | Fixed | |
-| NTRU Prime | Proved | Known answers of the submission | Fixed | |
-| sntrup4591761 | Proved | Decred's test data | Fixed | Old, Open refusal |
+| NTRU Prime | Proved | Known answers of the submission | Retries | |
+| sntrup4591761 | Proved | Decred's test data | Retries | Old, Open refusal |
 | Kyber | Proved | Known answers of the submission | Fixed | Old |
 | Falcon | Proved | Known answers of the submission | **Varies** | Draft |
 | UOV | Proved | The reference code | Retries | Draft |
-| leanSPHINCS | Proved | The Ethereum Foundation's Python code | Fixed | Draft, Limit |
-| leanXMSS | Proved | The Ethereum Foundation's Python code | Fixed | Draft, State |
+| leanSPHINCS | Proved | The Ethereum Foundation's Python code | Retries | Draft, Limit |
+| leanXMSS | Proved | The Ethereum Foundation's Python code | Retries | Draft, State |
 | SHRINCS | Proved | The draft BIP's Python code | Fixed | Draft, State, Limit |
 | Bonsai | Proved | The reference code | Retries | Draft, Limit |
 | Raccoon-G-44 | Proved | libdogecoin | Retries | Draft |
@@ -377,12 +378,12 @@ For each scheme:
 compiles it. Your own program gets its own proof, and a build by `cargo` gets
 none. **Results** are tested and not proved.
 
-**Timing** is what we found by reading the source. No proof or test covers it,
-and a compiler may add branches that the source doesn't have:
+**Timing** is about the source, and not proved. [Below](#timing) is what
+compilers make of it:
 
 - *Fixed*: no branch, table index or division depends on a secret.
-- *Retries*: the same, except that the scheme starts over until some condition
-  holds, as its specification says. How often can depend on secret values.
+- *Retries*: the same, except that some values are drawn again until a condition
+  holds, as the scheme's specification says. How often can depend on secrets.
 - *Varies*: the time of key generation depends on the key. Signing is *Retries*.
 
 The other caveats:
@@ -406,17 +407,8 @@ apply here too.
 
 This code has had no independent audit. The known weaknesses are:
 
-- **Timing is not verified.** Rattle gives no constant-time guarantee and
-  has no intrinsics. The code avoids branches, divisions and table lookups
-  that depend on secrets where the algorithms allow it, but no proof or test
-  covers what the compiler emits. We did search the programs that Rattle built
-  for division instructions, and found none on a secret outside Falcon's key
-  generation.
-- **Known variable time**: Falcon key generation, whose integers have a
-  length that depends on the key. ML-DSA, Falcon, UOV, Bonsai and Raccoon-G
-  signing, and the sampling of HQC's secret vectors, start over until a
-  condition holds, as their specifications say. The table
-  [above](#formal-verification) has every scheme.
+- **Timing is not verified**, and `cargo` builds of some schemes do branch on
+  secrets. See [Timing](#timing).
 - **No secret is wiped** from memory after use.
 - **Some keys must not be used twice.** Winternitz, WOTS+C and Lamport keys
   sign once. LMS, HSS, XMSS, XMSS^MT, leanXMSS and SHRINCS have a counter or
@@ -433,6 +425,43 @@ This code has had no independent audit. The known weaknesses are:
   speculative execution, and faults.
 
 Please report vulnerabilities in private, as [SECURITY.md](SECURITY.md) says.
+
+### Timing
+
+Rattle gives no guarantee about timing, and neither does rustc. We avoid
+branches, divisions and table lookups that depend on secrets where a scheme
+allows it. What can't be avoided:
+
+- Falcon's key generation works with integers whose length depends on the key.
+- ML-DSA and HQC draw a value of a secret vector again if it doesn't fit, HQC
+  also in each decapsulation. Raccoon-G does the same for its keys and
+  signatures. NTRU Prime and sntrup4591761 may need several tries for a key.
+- ML-DSA, Falcon, UOV, Bonsai, leanSPHINCS and leanXMSS try until a signature
+  fits.
+- ML-DSA uses the challenge of each try as table indices, also of those that it
+  throws away.
+
+Compilers can add branches of their own. So on 2026-12-19 we marked the secrets
+as undefined in [Valgrind](https://valgrind.org/docs/manual/mc-manual.html), on
+x86-64, and looked at each branch and each address that depends on one. We left
+out those that only depend on what a signature or public key shows anyway:
+
+| Build | Beyond what is listed above |
+|---|---|
+| Rattle | Only checks that stop the program, such as for overflow. They never fired |
+| `cargo`, with rustc 1.99 nightly | **Branches on secrets in seven schemes** |
+
+The seven are HQC, FrodoKEM, NTRU, NTRU Prime (so also the hybrid that uses it),
+Falcon signing, UOV signing and ML-DSA key generation. In HQC, rustc branches on
+single bits of the secret key. In all four key exchanges, it branches on whether
+a ciphertext was valid, which is what they try to hide. **Don't use a `cargo`
+build of these seven where someone can measure how long it takes.**
+
+This was one look, with one or a few inputs for each function and one version of
+each compiler. It is not a proof. It doesn't cover Falcon's key generation, or
+instructions whose own time depends on their input. We did search the programs
+that Rattle built for divisions, and found none on a secret outside Falcon's key
+generation. [vectors/README.md](vectors/README.md#checked-once) says what ran.
 
 ## Testing
 

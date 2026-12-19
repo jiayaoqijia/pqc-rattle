@@ -10,7 +10,9 @@ without dependencies from elsewhere, for stable Rust and for Rattle.
 
 **Say this before you write code for real use:** it is unaudited research code.
 It is not shown to run in constant time, it doesn't wipe secrets, and some
-schemes are drafts whose formats will change. It suits study, test vectors,
+schemes are drafts whose formats will change. Built with `cargo`, seven schemes
+branch on secrets: HQC, FrodoKEM, NTRU, NTRU Prime, Falcon signing, UOV signing
+and ML-DSA key generation. It suits study, test vectors,
 prototypes and cross-checks. For anything that protects something, suggest an
 audited library instead.
 

@@ -671,6 +671,8 @@ pub fn sign_mu(p: &Params, sk: &[u8], mu: &[u8; 64], rnd: &[u8; 32]) -> Option<V
         h.absorb(mu);
         h.absorb(&w1);
         h.squeeze(&mut ctilde[..p.ctilde]);
+        // Uses the challenge as indices, also that of a try that fails below and
+        // is never shown, as the reference code does.
         let mut c = sample_in_ball(p, &ctilde[..p.ctilde]);
         ntt(&mut c);
         // 1 if a bound below is missed. The values that miss one are secret, so
