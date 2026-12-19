@@ -1,0 +1,13 @@
+[package]
+name = "ntruprime-kat"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "ntruprime-kat"
+path = "src/main.rs"
+
+[dependencies]
+katfile = { path = "../../crates/katfile" }
+nistrng = { path = "../../crates/nistrng" }
+ntruprime = { path = "../../crates/ntruprime" }

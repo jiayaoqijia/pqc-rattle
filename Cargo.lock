@@ -89,6 +89,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "ntruprime"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "sha2",
+ "sort",
+]
+
+[[package]]
+name = "ntruprime-kat"
+version = "0.1.0"
+dependencies = [
+ "katfile",
+ "nistrng",
+ "ntruprime",
+]
+
+[[package]]
 name = "sha2"
 version = "0.1.0"
 

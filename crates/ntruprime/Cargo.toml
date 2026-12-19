@@ -1,0 +1,12 @@
+[package]
+name = "ntruprime"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+aes = { path = "../aes" }
+sha2 = { path = "../sha2" }
+sort = { path = "../sort" }
