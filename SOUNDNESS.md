@@ -28,7 +28,7 @@ crates needs its own build, and gets its own proof.
 | Are the results right? | Known-answer tests, and comparisons with other implementations. Nobody has written contracts yet |
 | Can it panic? A panic is defined behaviour | 55,000 calls with damaged input |
 | Does it always end? | Nothing. The loops that search, as in signing, could in theory go on |
-| Does it run in constant time? | Nothing that covers the compiled code. See the README's [security section](README.md#security) |
+| Does it run in constant time? | One look at the compiled code with Valgrind. `cargo` builds of seven schemes failed it. See [Timing](README.md#timing) |
 | Are secrets wiped? | They are not |
 | Can it run out of memory or stack? | Nothing. Either one stops the program, and the theorem allows that |
 

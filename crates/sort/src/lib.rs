@@ -1,4 +1,5 @@
-// Sorting in constant time, for sampling polynomials of fixed weight.
+// Sorting in steps that do not depend on the values, for sampling polynomials
+// of fixed weight.
 //
 // This is Batcher's merge exchange (Knuth, volume 3, algorithm 5.2.2M): the
 // positions that it compares depend only on the length, and each exchange
@@ -15,7 +16,7 @@ fn exchange(x: &mut [u32], i: usize, j: usize) {
     x[j] = b ^ d;
 }
 
-/// Sorts in ascending order. Only the length shows in the running time.
+/// Sorts in ascending order. The steps depend only on the length.
 pub fn sort_u32(x: &mut [u32]) {
     let n = x.len();
     if n < 2 {

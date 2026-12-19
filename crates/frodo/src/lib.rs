@@ -117,7 +117,7 @@ impl Params {
 
 // ---- Sampling ----
 
-/// Turns uniform 16-bit values into errors, in constant time.
+/// Turns uniform 16-bit values into errors, without branches on them.
 fn to_errors(table: &[u16], s: &mut [u16]) {
     let mut i = 0;
     while i < s.len() {

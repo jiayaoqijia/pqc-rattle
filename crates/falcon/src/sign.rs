@@ -389,7 +389,8 @@ fn square(x: i64) -> u64 {
 }
 
 /// The encoding that `decode_sig` undoes. None if it would be longer than
-/// `max_len`, or if a value is above 2047. s2 is public by now.
+/// `max_len`, or if a value is above 2047. Then s2 is thrown away, and how long
+/// this took may tell something about it. Otherwise s2 is public by now.
 fn compress(s2: &[i64], max_len: usize) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     let mut acc = 0u32;

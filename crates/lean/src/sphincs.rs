@@ -5,8 +5,10 @@
 // randomizers until the message falls on one of them. The other subtrees
 // are replaced by values from the seed, which every signature publishes.
 //
-// The counts of the searches depend on the message and on values that the
-// signature shows, and on no secret.
+// The first randomizer comes from the secret key, and the signer counts up from
+// there. So the time to sign can tell which one was first. That says nothing
+// about the key unless Keccak-256 is broken. The other searches depend only on
+// what the signature shows.
 
 use crate::*;
 
