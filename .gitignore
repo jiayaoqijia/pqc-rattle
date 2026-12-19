@@ -1,3 +1,4 @@
-target/
-bazel-*
-build/
+/bazel-*
+/MODULE.bazel.lock
+/target/
+/build/

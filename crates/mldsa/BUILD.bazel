@@ -1,0 +1,10 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "mldsa",
+    deps = [
+        "@rattle//library/std",
+        "//crates/sha2",
+        "//crates/sha3",
+    ],
+)

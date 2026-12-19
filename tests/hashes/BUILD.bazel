@@ -1,0 +1,11 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "hashes_kat",
+    deps = [
+        "@rattle//library/std",
+        "//crates/katfile",
+        "//crates/sha2",
+        "//crates/sha3",
+    ],
+)

@@ -1,0 +1,138 @@
+# pqc-rattle
+
+Post-quantum algorithms written for [Rattle](https://github.com/anthropics/rattle),
+a Rust-like language whose programs are checked by the AnTT proof assistant.
+
+Everything here is currently in Rattle's Rust dialect (`.rs` files): plain
+loops, fixed-size arrays and `Vec<u8>`, no iterators, traits, generics or
+unsafe code. The same sources therefore also build with stable `rustc`,
+which is how they were tested before a Rattle compiler was available.
+
+This is an experiment with a research-preview language. Do not use it to
+protect anything.
+
+## What is here
+
+| Crate | Contents | Specification |
+|---|---|---|
+| `crates/sha3` | Keccak-f[1600], SHA3-256, SHA3-512, SHAKE128, SHAKE256 | FIPS 202 |
+| `crates/sha2` | SHA-256, SHA-512, HMAC, MGF1 | FIPS 180-4, FIPS 198-1 |
+| `crates/mlkem` | ML-KEM-512/768/1024: key generation, encapsulation, decapsulation, key checks | FIPS 203 |
+| `crates/mldsa` | ML-DSA-44/65/87: key generation, signing, verification; pure, pre-hash and external-mu | FIPS 204 |
+| `crates/slhdsa` | SLH-DSA, all 12 parameter sets: key generation, signing, verification; pure and pre-hash | FIPS 205 |
+| `crates/lms` | LMS and HSS: verification, key generation, signing | RFC 8554, RFC 9858, SP 800-208 |
+| `crates/xmss` | XMSS and XMSS^MT: verification, key generation, signing | RFC 8391, SP 800-208 |
+| `crates/katfile` | Reader for the vector files, used by the tests only | |
+| `tests/*` | One known-answer test binary per scheme | |
+| `vectors/*` | The known-answer files | |
+| `tools/*` | The scripts that made the vector files | |
+
+All randomness comes from the caller: key generation takes its seeds, and
+signing and encapsulation take their random input, as arguments. These are
+the "internal" or derandomized functions of the standards.
+
+## Status
+
+Each cell says what was actually run. "rustc" is stable rustc 1.100 on
+macOS arm64, in release mode with overflow checks on.
+
+| Scheme | Parameter sets | Ported | Vectors pass under rustc | Vectors pass under Rattle | Proved build | Contracts proved |
+|---|---|---|---|---|---|---|
+| Hash kernels | SHA3-256/512, SHAKE128/256, SHA-256/512, HMAC | yes | yes, 872 checks | not run yet | not run yet | none written |
+| ML-KEM | 512, 768, 1024 | yes | yes, 390 checks | not run yet | not run yet | none written |
+| ML-DSA | 44, 65, 87 | yes | yes, 339 checks | not run yet | not run yet | none written |
+| SLH-DSA | SHA2 and SHAKE, 128s/128f/192s/192f/256s/256f | yes | yes, 108 checks | not run yet | not run yet | none written |
+| LMS / HSS | SHA-256 and SHAKE256, n = 32 and 24, W1/2/4/8, H5 to H25 | yes | yes, 499 checks (see limits) | not run yet | not run yet | none written |
+| XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes (see limits) | not run yet | not run yet | none written |
+| XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | self-consistency only (see limits) | not run yet | not run yet | none written |
+
+"Not run yet" means exactly that: no Rattle compiler has built these
+sources so far, so nothing is known about whether they compile with it,
+pass their vectors when built by it, or get a memory-safety verdict.
+
+### Where the vectors come from, and their limits
+
+- **Hash kernels**: generated with Python's `hashlib` and `hmac` by
+  `tools/gen_hash_vectors.py`.
+- **ML-KEM**: every case of the NIST ACVP `ML-KEM-keyGen-FIPS203` and
+  `ML-KEM-encapDecap-FIPS203` files, including the key checks and the
+  decapsulation cases with modified ciphertexts.
+- **ML-DSA**: every NIST ACVP key generation case, and the first few cases
+  of each signature generation and verification group (deterministic and
+  hedged; internal, external-mu, pure and pre-hash; valid and invalid
+  signatures). Pre-hash is implemented for SHA-256, SHA-512, SHA3-256,
+  SHA3-512, SHAKE128 and SHAKE256 only; ACVP cases with other hash
+  functions are skipped.
+- **SLH-DSA**: a subset of the NIST ACVP files, the same for each of the
+  12 sets: 2 key generation, 2 signing (one deterministic, one with added
+  randomness) and 3 verification cases (2 valid, 1 invalid). The full ACVP
+  files are 67 MB. Pre-hash has the same six hash functions as ML-DSA.
+- **LMS / HSS**: the NIST ACVP LMS files (which only cover SHA-256/192 at
+  H5 and H10), the test cases of RFC 8554 Appendix F and RFC 9858
+  Appendix A, and damaged copies of good signatures that must be refused.
+  ACVP's signature generation cases carry no seed, so they are used as
+  verification cases. Signing is checked byte for byte against the RFC
+  cases that publish a seed, and beyond those only against a small Python
+  model in `tools/acvp_lms.py` written for this repository, which is not
+  an independent implementation. Trees of height 20 and 25 are only
+  verified, never generated, in the tests.
+- **XMSS**: Botan's XMSS test vectors, which Botan generated with the XMSS
+  reference implementation: verification for all 21 sets, invalid
+  signatures for the 12 RFC 8391 sets, and key generation and signing for
+  the seven sets of height 10.
+- **XMSS^MT**: no outside vectors were found, and the reference
+  implementation was not run. The tests sign and verify with ten sets
+  whose subtrees have height 5 and check that damaged signatures are
+  refused. XMSS^MT shares all of its code with XMSS, but its signatures
+  have not been compared with another implementation.
+
+## Running the tests with rustc
+
+```sh
+cargo run --release -p hashes -- vectors/hashes.txt
+cargo run --release -p mlkem-kat -- vectors/mlkem.txt
+cargo run --release -p mldsa-kat -- vectors/mldsa.txt
+cargo run --release -p slhdsa-kat -- vectors/slhdsa.txt
+cargo run --release -p lms-kat -- vectors/lms.txt
+cargo run --release -p xmss-kat -- vectors/xmss.txt
+```
+
+Each prints `<name>: N passed, 0 failed` and exits with 1 on any failure.
+
+## Building with Rattle
+
+Rattle needs x86-64 Linux. `MODULE.bazel` finds the Rattle checkout by
+path, so edit the path there first. Then, for example:
+
+```sh
+bazel build //tests/mlkem:mlkem_kat
+bazel-bin/tests/mlkem/mlkem_kat vectors/mlkem.txt
+```
+
+A Bazel build also proves the crate. In the Rust dialect that verdict is
+about memory safety only: a program may still panic or return a wrong
+answer.
+
+## Security notes
+
+- **Timing is not verified.** Rattle gives no constant-time guarantee and
+  has no intrinsics. The lattice code avoids secret-dependent branches,
+  divisions and table lookups where the algorithms call for it (Barrett
+  and special-form reductions, masked selects, a masked comparison in
+  decapsulation), but nothing checks what the compiler emits.
+- **No secret is wiped** from memory after use.
+- **LMS, HSS, XMSS and XMSS^MT are stateful.** Signing twice with the same
+  index breaks them. The signing functions take the index or state and
+  return the next one; storing it safely is the caller's job.
+- **Inputs to signing and decapsulation are trusted** to be well-formed
+  keys of the right length; verification and encapsulation check theirs.
+
+## Sources and licences
+
+The code was written from the standards. Where it follows a reference
+implementation the file says so: the branch-free `Decompose` of ML-DSA
+follows the pq-crystals Dilithium reference (public domain / CC0), the
+one-pass tree hashing of SLH-DSA follows the SPHINCS+ reference (CC0), and
+XMSS follows the key formats of the xmss-reference implementation (CC0).
+The vector files derive from NIST's ACVP-Server, the RFC texts and Botan's
+test data.

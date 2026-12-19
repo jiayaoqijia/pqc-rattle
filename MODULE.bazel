@@ -1,0 +1,14 @@
+"""Post-quantum algorithms in Rattle.
+
+Rattle has no package manager, so this module finds the Rattle checkout by
+path. Change the path below to where `rattle/` of
+https://github.com/anthropics/rattle lies on your machine.
+"""
+
+module(name = "pqc_rattle")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "/home/ubuntu/rattle/rattle",
+)
