@@ -157,6 +157,33 @@ pub fn parse(data: &[u8]) -> Vec<Record> {
     out
 }
 
+/// A value of `r` read as hex. If `r` doesn't have it, then that of an earlier
+/// record with some changes: `like` is the number of the record, from 0,
+/// `len` the length to cut it or fill it up with zeros to, and `put` replaces
+/// the bytes from `at` on.
+pub fn hex_like(records: &[Record], r: &Record, key: &str) -> Vec<u8> {
+    if r.has(key) {
+        return r.hex(key);
+    }
+    let old = records[r.num("like")].hex(key);
+    let len = r.num("len");
+    let at = r.num("at");
+    let put = r.hex("put");
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < len {
+        if i >= at && i - at < put.len() {
+            out.push(put[i - at]);
+        } else if i < old.len() {
+            out.push(old[i]);
+        } else {
+            out.push(0);
+        }
+        i += 1;
+    }
+    out
+}
+
 /// Reads the file named by the first command-line argument.
 pub fn load_from_args() -> Vec<Record> {
     let mut args = std::env::args();

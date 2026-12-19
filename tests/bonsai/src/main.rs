@@ -10,31 +10,6 @@ fn changed(v: &[u8], at: usize) -> Vec<u8> {
     out
 }
 
-// The signature of a record: either all of it, or that of an earlier record
-// with another length and some bytes changed.
-fn signature(records: &[Record], r: &Record) -> Vec<u8> {
-    if r.has("sig") {
-        return r.hex("sig");
-    }
-    let old = records[r.num("like")].hex("sig");
-    let len = r.num("len");
-    let at = r.num("at");
-    let put = r.hex("put");
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i < len {
-        if i >= at && i < at + put.len() {
-            out.push(put[i - at]);
-        } else if i < old.len() {
-            out.push(old[i]);
-        } else {
-            out.push(0);
-        }
-        i += 1;
-    }
-    out
-}
-
 // The key pair and the signature have to come out the same from the seeds.
 fn sign(t: &mut Tally, i: usize, r: &Record, sig: &[u8], last: &mut (Vec<u8>, Vec<u8>)) {
     let msg = r.hex("msg");
@@ -101,7 +76,7 @@ fn main() {
     let mut i = 0;
     while i < records.len() {
         let r = &records[i];
-        let sig = signature(&records, r);
+        let sig = katfile::hex_like(&records, r, "sig");
         let pk = r.hex("pk");
         let msg = r.hex("msg");
         let ctx = r.hex("ctx");
