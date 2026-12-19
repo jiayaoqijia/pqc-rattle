@@ -1,0 +1,16 @@
+[package]
+name = "wotsc-kat"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "wotsc-kat"
+path = "src/main.rs"
+
+[dependencies]
+blake3 = { path = "../../crates/blake3" }
+katfile = { path = "../../crates/katfile" }
+wotsc = { path = "../../crates/wotsc" }

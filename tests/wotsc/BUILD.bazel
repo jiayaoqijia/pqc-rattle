@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "wotsc_kat",
+    o3 = True,
+    deps = [
+        "@rattle//library/std",
+        "//crates/blake3",
+        "//crates/katfile",
+        "//crates/wotsc",
+    ],
+)
