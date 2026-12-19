@@ -1,0 +1,34 @@
+# The example is kept with the skill, so that whoever copies the skill has it.
+[package]
+name = "tour"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "tour"
+path = "../skills/pqc-rattle/references/tour.rs"
+
+[dependencies]
+bonsai = { path = "../crates/bonsai" }
+falcon = { path = "../crates/falcon" }
+frodo = { path = "../crates/frodo" }
+hqc = { path = "../crates/hqc" }
+hybrid = { path = "../crates/hybrid" }
+lamport = { path = "../crates/lamport" }
+lean = { path = "../crates/lean" }
+lms = { path = "../crates/lms" }
+mldsa = { path = "../crates/mldsa" }
+mlkem = { path = "../crates/mlkem" }
+ntru = { path = "../crates/ntru" }
+ntruprime = { path = "../crates/ntruprime" }
+raccoong = { path = "../crates/raccoong" }
+shrincs = { path = "../crates/shrincs" }
+slhdsa = { path = "../crates/slhdsa" }
+uov = { path = "../crates/uov" }
+winternitz = { path = "../crates/winternitz" }
+wotsc = { path = "../crates/wotsc" }
+x25519 = { path = "../crates/x25519" }
+xmss = { path = "../crates/xmss" }

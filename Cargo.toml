@@ -2,7 +2,7 @@
 # The Rattle builds use the BUILD.bazel files instead.
 [workspace]
 resolver = "2"
-members = ["crates/*", "tests/*"]
+members = ["crates/*", "tests/*", "examples"]
 
 [workspace.package]
 license = "LGPL-3.0-only"

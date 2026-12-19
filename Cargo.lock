@@ -336,6 +336,32 @@ name = "sort"
 version = "0.1.0"
 
 [[package]]
+name = "tour"
+version = "0.1.0"
+dependencies = [
+ "bonsai",
+ "falcon",
+ "frodo",
+ "hqc",
+ "hybrid",
+ "lamport",
+ "lean",
+ "lms",
+ "mldsa",
+ "mlkem",
+ "ntru",
+ "ntruprime",
+ "raccoong",
+ "shrincs",
+ "slhdsa",
+ "uov",
+ "winternitz",
+ "wotsc",
+ "x25519",
+ "xmss",
+]
+
+[[package]]
 name = "uov"
 version = "0.1.0"
 dependencies = [

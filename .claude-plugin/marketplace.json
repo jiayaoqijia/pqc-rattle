@@ -1,0 +1,12 @@
+{
+  "name": "pqc-rattle",
+  "description": "Skills for the pqc-rattle crates",
+  "owner": { "name": "jiayaoqijia", "url": "https://github.com/jiayaoqijia" },
+  "plugins": [
+    {
+      "name": "pqc-rattle",
+      "source": "./",
+      "description": "Skills for post-quantum cryptography with the pqc-rattle crates: pick and call a scheme, or add and prove one"
+    }
+  ]
+}

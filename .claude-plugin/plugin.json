@@ -1,0 +1,10 @@
+{
+  "name": "pqc-rattle",
+  "version": "0.1.0",
+  "description": "Skills for post-quantum cryptography with the pqc-rattle crates: pick and call a scheme, or add and prove one",
+  "author": { "name": "jiayaoqijia", "url": "https://github.com/jiayaoqijia" },
+  "homepage": "https://github.com/jiayaoqijia/pqc-rattle",
+  "repository": "https://github.com/jiayaoqijia/pqc-rattle",
+  "license": "LGPL-3.0-only",
+  "keywords": ["post-quantum", "cryptography", "rattle", "rust"]
+}

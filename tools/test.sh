@@ -18,4 +18,6 @@ done
 "$bin/xmss-kat" vectors/xmssmt.txt
 "$bin/ntruprime-kat" vectors/sntrup4591761.txt
 "$bin/x25519-kat" vectors/x25519_wycheproof.txt
+"$bin/tour" > /dev/null
+echo "tour: every example works"
 "$bin/hostile" "${1:-16}"

@@ -239,9 +239,30 @@ let ours = mlkem::decaps(&p, &secret, &ciphertext).expect("the right lengths");
 assert_eq!(ours, theirs);
 ```
 
+[tour.rs](skills/pqc-rattle/references/tour.rs) has a working call like this
+for every scheme. Run it with `cargo run --release -p tour`.
+
 Keys, ciphertexts and signatures are byte strings in the format of the
 specification. Bad input gives `None` or `false`, never a panic. The comments
 at the top of each crate say what it expects.
+
+### Skills for coding agents
+
+[`skills/`](skills) has two skills, in the common `SKILL.md` format:
+
+| Skill | For |
+|---|---|
+| [`pqc-rattle`](skills/pqc-rattle/SKILL.md) | Picking a scheme, calling it, and avoiding the usual mistakes |
+| [`pqc-rattle-dev`](skills/pqc-rattle-dev/SKILL.md) | Adding a scheme here, testing it and proving it |
+
+In Claude Code, install both with:
+
+```text
+/plugin marketplace add jiayaoqijia/pqc-rattle
+/plugin install pqc-rattle@pqc-rattle
+```
+
+For other agents, copy the two folders to where yours looks for skills.
 
 ### Which scheme should I use?
 
@@ -421,6 +442,7 @@ flowchart TB
 | [`tests/`](tests) | A known-answer test for each scheme, and `tests/hostile` |
 | [`vectors/`](vectors) | The known answers, as plain text |
 | [`tools/`](tools) | `test.sh`, and the programs that made the vectors |
+| [`skills/`](skills) | Skills for coding agents, with an example for each scheme |
 
 The sources use little of the language, so that both compilers take them: no
 iterators, traits, generics or `unsafe`. [CONTRIBUTING.md](CONTRIBUTING.md) has

@@ -50,8 +50,8 @@ to it.
    them, and put the result in `vectors/NAME.txt`. Vectors that the new code
    made itself prove little. If there are no others, say so in
    [vectors/README.md](vectors/README.md).
-3. Add a test in `tests/NAME`, and the scheme to `tests/hostile` and
-   `tools/test.sh`.
+3. Add a test in `tests/NAME`, and the scheme to `tests/hostile`,
+   `tools/test.sh` and the examples in `skills/pqc-rattle/references/tour.rs`.
 4. Add a row to the README's tables of schemes, with the number of checks that
    the test prints, and change the total at the top. If a product uses the
    scheme, add that too, with a source.
