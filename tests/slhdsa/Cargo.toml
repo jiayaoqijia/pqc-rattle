@@ -1,0 +1,12 @@
+[package]
+name = "slhdsa-kat"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "slhdsa-kat"
+path = "src/main.rs"
+
+[dependencies]
+katfile = { path = "../../crates/katfile" }
+slhdsa = { path = "../../crates/slhdsa" }
