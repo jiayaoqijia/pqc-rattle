@@ -9,4 +9,7 @@ bin=${CARGO_TARGET_DIR:-target}/release
 for t in mlkem mldsa slhdsa lms xmss falcon frodo ntru ntruprime hqc; do
     "$bin/$t-kat" "vectors/$t.txt"
 done
+"$bin/mlkem-kat" vectors/mlkem_wycheproof.txt
+"$bin/mldsa-kat" vectors/mldsa_wycheproof.txt
+"$bin/xmss-kat" vectors/xmssmt.txt
 "$bin/hostile" "${1:-16}"

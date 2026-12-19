@@ -7,7 +7,7 @@ Ten families of schemes are here: the NIST standards ML-KEM, ML-DSA and
 SLH-DSA, the stateful signatures LMS and XMSS, and Falcon, FrodoKEM, NTRU,
 NTRU Prime and HQC, with the hash functions and AES that they need. Rattle has
 proved every crate free of undefined behaviour. The proved programs pass all
-6,698 of our checks, most of them against published test vectors. The same
+7,777 of our checks, most of them against published test vectors. The same
 files also build with stable Rust.
 
 > [!WARNING]
@@ -88,12 +88,12 @@ Bazel build with `o3 = True`, made with Rattle's own compiler (commit
 | Scheme | Parameter sets | Ported | Vectors pass under rustc | Vectors pass under Rattle | Proved build | Contracts proved |
 |---|---|---|---|---|---|---|
 | Hash kernels | SHA3-256/512, SHAKE128/256, SHA-256/512, HMAC | yes | yes, 872 checks | yes, 872 checks | yes | none written |
-| ML-KEM | 512, 768, 1024 | yes | yes, 390 checks | yes, 390 checks | yes | none written |
-| ML-DSA | 44, 65, 87 | yes | yes, 339 checks | yes, 339 checks | yes | none written |
+| ML-KEM | 512, 768, 1024 | yes | yes, 513 checks | yes, 513 checks | yes | none written |
+| ML-DSA | 44, 65, 87 | yes | yes, 917 checks | yes, 917 checks | yes | none written |
 | SLH-DSA | SHA2 and SHAKE, 128s/128f/192s/192f/256s/256f | yes | yes, 108 checks | yes, 108 checks | yes | none written |
 | LMS / HSS | SHA-256 and SHAKE256, n = 32 and 24, W1/2/4/8, H5 to H25 | yes | yes, 499 checks (see limits) | yes, 499 checks | yes | none written |
 | XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes, 224 checks (see limits) | yes, 224 checks | yes | none written |
-| XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | self-consistency only, 150 checks (see limits) | self-consistency only, 150 checks | yes | none written |
+| XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | yes, 528 checks (see limits) | yes, 528 checks | yes | none written |
 | Falcon | 512, 1024 | yes | yes, 3000 checks | yes, 3000 checks | yes | none written |
 | FrodoKEM, eFrodoKEM | 640, 976, 1344, each with AES and SHAKE | yes | yes, 96 checks | yes, 96 checks | yes | none written |
 | NTRU | hps2048509, hps2048677, hps4096821, hps40961229, hrss701, hrss1373 | yes | yes, 420 checks | yes, 420 checks | yes | none written |
@@ -106,8 +106,7 @@ proof. It does not mean that the answers are right, or that the code never
 panics or always ends. Nobody has written contracts for that yet, so the tests
 are the only evidence of it.
 
-"See limits" refers to [vectors/README.md](vectors/README.md). The main one is
-that XMSS^MT has only been tested against itself.
+"See limits" refers to [vectors/README.md](vectors/README.md).
 
 ## Building with Rattle
 
@@ -153,7 +152,8 @@ The first build also checks the proofs of Rattle's standard library, and took
 - **Secret keys are trusted.** Signing and decapsulation check the length of
   a secret key, but mostly not whether its parts belong together. With a
   malformed one they don't panic, but what they return means nothing. Falcon
-  signing does refuse such a key. Verification and encapsulation check the
+  signing does refuse such a key, and ML-DSA signing refuses one whose
+  coefficients are out of range. Verification and encapsulation check the
   public keys that they get.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).

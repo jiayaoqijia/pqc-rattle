@@ -10,13 +10,15 @@ This is where each file comes from, and what it does not show.
   `tools/gen_hash_vectors.py`.
 - **ML-KEM**: every case of the NIST ACVP `ML-KEM-keyGen-FIPS203` and
   `ML-KEM-encapDecap-FIPS203` files, including the key checks and the
-  decapsulation cases with modified ciphertexts.
+  decapsulation cases with modified ciphertexts. `mlkem_wycheproof.txt` has
+  one case of each kind from Wycheproof.
 - **ML-DSA**: every NIST ACVP key generation case, and the first few cases
   of each signature generation and verification group (deterministic and
   hedged; internal, external-mu, pure and pre-hash; valid and invalid
   signatures). Pre-hash is implemented for SHA-256, SHA-512, SHA3-256,
   SHA3-512, SHAKE128 and SHAKE256 only; ACVP cases with other hash
-  functions are skipped.
+  functions are skipped. `mldsa_wycheproof.txt` has one case of each kind
+  from Wycheproof, such as badly encoded hints and secret keys out of range.
 - **SLH-DSA**: a subset of the NIST ACVP files, the same for each of the
   12 sets: 2 key generation, 2 signing (one deterministic, one with added
   randomness) and 3 verification cases (2 valid, 1 invalid). The full ACVP
@@ -34,11 +36,12 @@ This is where each file comes from, and what it does not show.
   reference implementation: verification for all 21 sets, invalid
   signatures for the 12 RFC 8391 sets, and key generation and signing for
   the seven sets of height 10.
-- **XMSS^MT**: no outside vectors were found, and the reference
-  implementation was not run. The tests sign and verify with ten sets
-  whose subtrees have height 5 and check that damaged signatures are
-  refused. XMSS^MT shares all of its code with XMSS, but its signatures
-  have not been compared with another implementation.
+- **XMSS^MT**: one signature for each of the 56 sets in `xmssmt.txt`, made
+  with the XMSS reference implementation by `tools/xmssmt_reference.c`. All
+  have to verify. For the 21 sets whose subtrees have height 5, the key pair
+  and the signature also have to match byte for byte. Those of height 10
+  matched once too, but take too long for the tests. Our key generation and
+  signing were never run for subtrees of height 20.
 - **Falcon**: all 100 cases of each of the two NIST known-answer files of
   the round 3 submission (as kept in Bouncy Castle's test data). Key pairs
   and signatures have to match byte for byte, and damaged copies must be
@@ -53,3 +56,12 @@ This is where each file comes from, and what it does not show.
   passed once under rustc: 9600 checks for FrodoKEM, 4200 for NTRU, 8400
   for NTRU Prime and 3600 for HQC. They are too large to keep here.
   `tools/nist_kat.py` converts them.
+
+Some checks were made once, on 2026-12-19, and are not in the tests:
+
+- All 2,863 Wycheproof cases for ML-KEM and ML-DSA (commit cb2308f) that were
+  tried gave the right result. Those on HPKE were not tried.
+- All 400 ML-DSA vectors of Ethereum's EIP-8051 gave the same keys and
+  signatures.
+- ML-KEM, ML-DSA and SLH-DSA agreed with OpenSSL 4.1.1 in 150,462 comparisons
+  on random and damaged input.

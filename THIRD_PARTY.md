@@ -29,6 +29,8 @@ changing the file format.
 |---|---|---|
 | `mlkem.txt`, `mldsa.txt`, `slhdsa.txt`, part of `lms.txt` | [usnistgov/ACVP-Server](https://github.com/usnistgov/ACVP-Server) | NIST notice, below |
 | `lms_rfc.txt`, part of `lms.txt` | RFC 8554 Appendix F and RFC 9858 Appendix A | [IETF Trust Legal Provisions](https://trustee.ietf.org/license-info) |
+| `mlkem_wycheproof.txt`, `mldsa_wycheproof.txt` | [C2SP/wycheproof](https://github.com/C2SP/wycheproof) | [Apache License 2.0](LICENSE) |
+| `xmssmt.txt` | output of [XMSS/xmss-reference](https://github.com/XMSS/xmss-reference) | CC0 |
 | `xmss.txt` | [randombit/botan](https://github.com/randombit/botan) | BSD-2-Clause, below |
 | `frodo.txt` | [microsoft/PQCrypto-LWEKE](https://github.com/microsoft/PQCrypto-LWEKE) | MIT, below |
 | `falcon.txt`, `ntru.txt`, `ntruprime.txt`, `hqc.txt` | known-answer files of the NIST submissions, as kept in [bcgit/bc-test-data](https://github.com/bcgit/bc-test-data) | that repository names none |
