@@ -84,18 +84,23 @@ dependencies = [
 name = "hostile"
 version = "0.1.0"
 dependencies = [
+ "bonsai",
  "falcon",
  "frodo",
  "hqc",
  "hybrid",
  "katfile",
+ "lamport",
  "lean",
  "lms",
  "mldsa",
  "mlkem",
  "ntru",
  "ntruprime",
+ "shrincs",
  "slhdsa",
+ "winternitz",
+ "wotsc",
  "xmss",
 ]
 

@@ -11,16 +11,21 @@ name = "hostile"
 path = "src/main.rs"
 
 [dependencies]
+bonsai = { path = "../../crates/bonsai" }
 falcon = { path = "../../crates/falcon" }
 frodo = { path = "../../crates/frodo" }
 hqc = { path = "../../crates/hqc" }
 hybrid = { path = "../../crates/hybrid" }
 katfile = { path = "../../crates/katfile" }
+lamport = { path = "../../crates/lamport" }
 lean = { path = "../../crates/lean" }
 lms = { path = "../../crates/lms" }
 mldsa = { path = "../../crates/mldsa" }
 mlkem = { path = "../../crates/mlkem" }
 ntru = { path = "../../crates/ntru" }
 ntruprime = { path = "../../crates/ntruprime" }
+shrincs = { path = "../../crates/shrincs" }
 slhdsa = { path = "../../crates/slhdsa" }
+winternitz = { path = "../../crates/winternitz" }
+wotsc = { path = "../../crates/wotsc" }
 xmss = { path = "../../crates/xmss" }

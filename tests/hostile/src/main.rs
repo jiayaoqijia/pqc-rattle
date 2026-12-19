@@ -322,7 +322,7 @@ fn other_types(x: &mut Random, v: &mut [u8], words: usize) {
 
 fn hash_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
     let msg = x.bytes(40);
-    for p in [slhdsa::SLH_DSA_SHA2_128F, slhdsa::SLH_DSA_SHAKE_192F, slhdsa::SLH_DSA_SHA2_256S] {
+    for p in [slhdsa::SLH_DSA_SHA2_128F, slhdsa::SLH_DSA_SHAKE_192F, slhdsa::SLH_DSA_SHA2_256S, slhdsa::SLH_DSA_BLAKE2S_128S, slhdsa::SLH_DSA_BLAKE2S_TAGGED_128S] {
         let (pk, sk, sig) = (x.bytes(p.pk_len()), x.bytes(p.sk_len()), x.bytes(p.sig_len()));
         for i in 0..rounds {
             let bad = x.damage(&pk, i);
@@ -355,7 +355,7 @@ fn hash_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
             }
         }
     }
-    for p in [slhdsa::SLH_DSA_SHA2_128F, slhdsa::SLH_DSA_SHAKE_192F, slhdsa::SLH_DSA_SHA2_256F] {
+    for p in [slhdsa::SLH_DSA_SHA2_128F, slhdsa::SLH_DSA_SHAKE_192F, slhdsa::SLH_DSA_SHA2_256F, slhdsa::SLH_DSA_BLAKE2S_TAGGED_128S] {
         let seed = x.bytes(p.pk_len() / 2);
         let (sk, pk) = slhdsa::slh_keygen_internal(&p, &seed, &seed, &seed).expect("right lengths");
         let sig = slhdsa::slh_sign(&p, &msg, &[], &sk, None).expect("good key");
@@ -414,6 +414,127 @@ fn hash_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
     }
 }
 
+/// Damages the public key and the signature in turn.
+fn signature(
+    r: &mut Report,
+    x: &mut Random,
+    rounds: usize,
+    name: &str,
+    [pk, sig]: [&[u8]; 2],
+    verify: impl Fn(&[u8], &[u8]) -> bool,
+) {
+    r.exact(&format!("{name} public key"), pk, |k| verify(k, sig));
+    r.exact(&format!("{name} signature"), sig, |s| verify(pk, s));
+    for i in 0..rounds {
+        let bad = x.damage(pk, i);
+        r.call(&format!("{name} verify, bad public key"), || verify(&bad, sig));
+        let bad = x.damage(sig, i);
+        r.call(&format!("{name} verify, bad signature"), || verify(pk, &bad));
+    }
+}
+
+/// The hash-based signatures that single blockchains use.
+fn chain_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
+    let msg = x.bytes(50);
+    let long = x.bytes(256);
+
+    let (secret, seed) = (x.bytes(bonsai::SECRET_LEN), x.bytes(bonsai::SEED_LEN));
+    let (pk, sk) = bonsai::keygen(bonsai::REGULAR, &secret, &seed).expect("right lengths");
+    let leaves = bonsai::top_leaves(&sk).expect("good key");
+    let sig = bonsai::sign_with_leaves(&sk, &leaves, &msg, &[]).expect("good key");
+    signature(r, x, rounds, "bonsai", [&pk, &sig], |k, s| bonsai::verify(k, &msg, &[], s));
+    r.exact("bonsai leaves", &leaves, |l| bonsai::sign_with_leaves(&sk, l, &msg, &[]).is_some());
+    r.call("bonsai verify, long context", || assert!(!bonsai::verify(&pk, &msg, &long, &sig)));
+    r.call("bonsai sign, long context", || assert!(bonsai::sign_with_leaves(&sk, &leaves, &msg, &long).is_none()));
+    r.call("bonsai keygen, unknown mode", || assert!(bonsai::keygen(2, &secret, &seed).is_none()));
+    r.call("bonsai keygen, short secret", || assert!(bonsai::keygen(0, &secret[1..], &seed).is_none()));
+    for i in 0..rounds {
+        // A custody key takes seconds, so the mode stays.
+        let mut bad = x.damage(&sk, i);
+        if !bad.is_empty() {
+            bad[0] = 0;
+        }
+        r.call("bonsai sign, bad secret key", || bonsai::sign_with_leaves(&bad, &leaves, &msg, &[]));
+        let bad = x.damage(&leaves, i);
+        r.call("bonsai sign, bad leaves", || bonsai::sign_with_leaves(&sk, &bad, &msg, &[]));
+        let bad = x.damage(&sig, i);
+        r.call("bonsai canonical, bad signature", || bonsai::is_canonical(&pk, &msg, &[], &bad));
+    }
+
+    let seed = x.bytes(shrincs::SEED_LEN);
+    for (shape, depth) in [(shrincs::UNBALANCED, 255), (shrincs::UNBALANCED, 1), (shrincs::BALANCED, 4)] {
+        let (sk, pk) = shrincs::shrincs_keygen(&seed, shape, depth).expect("a known structure");
+        let last = if shape == shrincs::BALANCED { 15 } else { depth as u64 };
+        for counter in [0, last] {
+            let (sig, _) = shrincs::shrincs_sign(&msg, &[], &sk, Some(counter), None).expect("good key");
+            signature(r, x, rounds, "shrincs", [&pk, &sig], |k, s| shrincs::shrincs_verify(&msg, s, &[], k));
+            // Every height, which decides the length.
+            for height in 0..=255 {
+                let mut bad = sig.clone();
+                bad[0] = height;
+                r.call("shrincs verify, any height", || assert!(height == sig[0] || !shrincs::shrincs_verify(&msg, &bad, &[], &pk)));
+                if height < 255 {
+                    let mut bad = x.bytes(shrincs::sf_sig_len(255 - height));
+                    bad[0] = height;
+                    r.call("shrincs verify, random", || assert!(!shrincs::shrincs_verify(&msg, &bad, &[], &pk)));
+                }
+            }
+        }
+        for i in 0..rounds {
+            // Deep balanced trees take too long.
+            let mut bad = x.damage(&sk, i);
+            if bad.len() > 65 {
+                (bad[64], bad[65]) = (shape, depth);
+            }
+            r.call("shrincs sign, bad secret key", || shrincs::shrincs_sign(&msg, &[], &bad, Some(i as u64), None));
+            r.call("shrincs public key, bad secret key", || shrincs::shrincs_pubkey_from_seckey(&bad));
+        }
+        r.call("shrincs sign, long context", || assert!(shrincs::shrincs_sign(&msg, &long, &sk, Some(0), None).is_none()));
+        r.call("shrincs sign, short randomness", || assert!(shrincs::shrincs_sign(&msg, &[], &sk, None, Some(&long[..15])).is_none()));
+    }
+    let (sk, pk) = shrincs::shrincs_keygen(&seed, shrincs::UNBALANCED, 3).expect("a known structure");
+    // Past the last leaf, and without a counter, the signature is stateless.
+    for counter in [Some(4), Some(u64::MAX), None] {
+        let (sig, next) = shrincs::shrincs_sign(&msg, &[], &sk, counter, None).expect("good key");
+        assert!(sig.len() == shrincs::SL_SIG_LEN && next.is_none());
+        signature(r, x, rounds.min(8), "shrincs stateless", [&pk, &sig], |k, s| shrincs::shrincs_verify(&msg, s, &[], k));
+    }
+    for (shape, depth) in [(0, 0), (1, 0), (1, 33), (1, 255), (2, 5), (255, 255)] {
+        r.call("shrincs keygen, unknown structure", || assert!(shrincs::shrincs_keygen(&seed, shape, depth).is_none()));
+    }
+
+    let digest: [u8; 32] = x.array();
+    let sk = x.bytes(wotsc::SK_LEN);
+    let pk = wotsc::wotsc_pubkey(&sk).expect("right length");
+    let sig = wotsc::wotsc_sign(&digest, &sk).expect("right lengths");
+    signature(r, x, rounds, "wotsc", [&pk, &sig], |k, s| wotsc::wotsc_verify(&digest, s, k));
+    r.exact("wotsc digest", &digest, |m| wotsc::wotsc_verify(m, &sig, &pk));
+    r.exact("wotsc digest to sign", &digest, |m| wotsc::wotsc_sign(m, &sk).is_some());
+    r.exact("wotsc secret key", &sk, |k| wotsc::wotsc_sign(&digest, k).is_some());
+    r.exact("wotsc secret key for its public key", &sk, |k| wotsc::wotsc_pubkey(k).is_some());
+
+    let seed: [u8; 32] = x.array();
+    let pk = winternitz::public_key(&seed);
+    let random = x.bytes(winternitz::SALT_LEN);
+    let salt = winternitz::find_salt(&pk, &digest, &random).expect("right lengths");
+    let sig = winternitz::sign(&seed, &digest, &salt).expect("a good salt");
+    signature(r, x, rounds, "winternitz", [&pk, &sig], |k, s| winternitz::verify(k, &digest, s));
+    r.exact("winternitz salt", &salt, |s| winternitz::sign(&seed, &digest, s).is_some());
+    r.call("winternitz salt, short key", || assert!(winternitz::find_salt(&pk[1..], &digest, &random).is_none()));
+    r.call("winternitz salt, short randomness", || assert!(winternitz::find_salt(&pk, &digest, &random[1..]).is_none()));
+
+    let pk = lamport::public_key(&seed);
+    let sig = lamport::sign(&seed, &digest);
+    r.exact("lamport signature", &sig, |s| lamport::verify(&pk, &digest, s));
+    for i in 0..rounds {
+        let bad = x.damage(&sig, i);
+        r.call("lamport verify, bad signature", || lamport::verify(&pk, &digest, &bad));
+    }
+    for len in [0, 1, 31, 32, 33, 200] {
+        r.call("lamport derive, any path", || lamport::derive(&seed, &x.bytes(len)));
+    }
+}
+
 fn main() {
     let number = |at| std::env::args().nth(at).map(|a| a.parse::<u64>().expect("a number"));
     let Some(rounds) = number(1) else {
@@ -432,6 +553,7 @@ fn main() {
     lattice_signatures(&mut r, &mut x, rounds as usize);
     hash_signatures(&mut r, &mut x, rounds as usize);
     lean_signatures(&mut r, &mut x, rounds as usize);
+    chain_signatures(&mut r, &mut x, rounds as usize);
     for (what, times) in &r.panics {
         println!("{times} x {what}");
     }
