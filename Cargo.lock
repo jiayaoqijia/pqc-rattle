@@ -89,6 +89,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "ntru"
+version = "0.1.0"
+dependencies = [
+ "sha3",
+ "sort",
+]
+
+[[package]]
+name = "ntru-kat"
+version = "0.1.0"
+dependencies = [
+ "katfile",
+ "nistrng",
+ "ntru",
+ "sha3",
+]
+
+[[package]]
 name = "ntruprime"
 version = "0.1.0"
 dependencies = [

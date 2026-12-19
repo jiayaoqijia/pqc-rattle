@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "ntru_kat",
+    deps = [
+        "@rattle//library/std",
+        "//crates/katfile",
+        "//crates/nistrng",
+        "//crates/ntru",
+        "//crates/sha3",
+    ],
+)

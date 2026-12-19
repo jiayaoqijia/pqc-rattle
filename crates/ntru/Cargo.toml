@@ -1,0 +1,11 @@
+[package]
+name = "ntru"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+sha3 = { path = "../sha3" }
+sort = { path = "../sort" }

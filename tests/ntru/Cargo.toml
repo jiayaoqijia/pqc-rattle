@@ -1,0 +1,14 @@
+[package]
+name = "ntru-kat"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "ntru-kat"
+path = "src/main.rs"
+
+[dependencies]
+katfile = { path = "../../crates/katfile" }
+nistrng = { path = "../../crates/nistrng" }
+ntru = { path = "../../crates/ntru" }
+sha3 = { path = "../../crates/sha3" }
