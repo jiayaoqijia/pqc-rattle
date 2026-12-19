@@ -1,6 +1,7 @@
 // NTRU Prime, as submitted to round 3 of the NIST process: the KEMs
 // Streamlined NTRU Prime (sntrup) and NTRU LPRime (ntrulpr) at all six
-// sizes. sntrup761 is the one that OpenSSH uses.
+// sizes. sntrup761 is the one that OpenSSH uses. The older sntrup4591761 is in
+// sntrup4591761.rs.
 //
 // Written from the specification "NTRU Prime: round 3" (2020), following
 // the structure of its reference implementation (public domain). The
@@ -12,6 +13,8 @@
 //
 // Plain loops and fixed-size arrays only, so the file builds with both
 // rustc and the Rattle Rust dialect.
+
+pub mod sntrup4591761;
 
 use aes::Aes;
 use sha2::Sha512;

@@ -1,9 +1,10 @@
-// Known-answer tests for NTRU Prime against the round 3 test files. The
-// random bytes of each case come from its seed, as in NIST's generator.
+// Known-answer tests for NTRU Prime against the round 3 test files, and for
+// sntrup4591761 against the values that its Go port got from Sage. The random
+// bytes of each round 3 case come from its seed, as in NIST's generator.
 
 use katfile::{Record, Tally};
 use nistrng::Drbg;
-use ntruprime::Params;
+use ntruprime::{sntrup4591761, Params};
 
 fn params(r: &Record) -> Params {
     if r.is("set", "sntrup653") {
@@ -68,12 +69,54 @@ fn keygen(rng: &mut Drbg, p: &Params) -> (Vec<u8>, Vec<u8>) {
     }
 }
 
+fn older(t: &mut Tally, i: usize, r: &Record) {
+    let pk = r.hex("pk");
+    let sk = r.hex("sk");
+    let ct = r.hex("ct");
+    let ss = r.hex("ss");
+    let rand = r.hex("r_rand");
+    match sntrup4591761::keygen(&r.hex("g_rand"), &r.hex("f_rand")) {
+        Some((pk2, sk2)) => {
+            t.check("older pk", i, katfile::equal(&pk, &pk2));
+            t.check("older sk", i, katfile::equal(&sk, &sk2));
+        }
+        None => t.check("older keygen refused", i, false),
+    }
+    match sntrup4591761::encaps(&pk, &rand) {
+        Some((c, k)) => {
+            t.check("older ct", i, katfile::equal(&c, &ct));
+            t.check("older ss", i, katfile::equal(&k, &ss));
+        }
+        None => t.check("older encaps refused", i, false),
+    }
+    match sntrup4591761::decaps(&sk, &ct) {
+        Some(k) => t.check("older decaps", i, katfile::equal(&k, &ss)),
+        None => t.check("older decaps refused", i, false),
+    }
+    // Any damage is refused.
+    t.check("older short ct", i, sntrup4591761::decaps(&sk, &ct[1..]).is_none());
+    t.check("older short pk", i, sntrup4591761::encaps(&pk[1..], &rand).is_none());
+    let mut bad = ct;
+    let mut at = i % 40;
+    while at < bad.len() {
+        bad[at] ^= 1 << (i % 8) as u32;
+        t.check("older damaged ct", i, sntrup4591761::decaps(&sk, &bad).is_none());
+        bad[at] ^= 1 << (i % 8) as u32;
+        at += 200;
+    }
+}
+
 fn main() {
     let records = katfile::load_from_args();
     let mut t = Tally::new();
     let mut i = 0;
     while i < records.len() {
         let r = &records[i];
+        if r.is("set", "sntrup4591761") {
+            older(&mut t, i, r);
+            i += 1;
+            continue;
+        }
         let p = params(r);
         let pk = r.hex("pk");
         let sk = r.hex("sk");
