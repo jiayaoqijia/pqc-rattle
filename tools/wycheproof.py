@@ -1,10 +1,11 @@
-"""Converts a part of the Wycheproof vectors for ML-KEM and ML-DSA.
+"""Converts Wycheproof vectors for ML-KEM, ML-DSA and X25519.
 
 usage: python3 tools/wycheproof.py <folder testvectors_v1 of C2SP/wycheproof> <vectors>
 
-Writes mlkem_wycheproof.txt and mldsa_wycheproof.txt. Of the cases whose
-comments differ only in numbers, it keeps the first of each file. It leaves
-out seeds of the wrong length, which our functions can't take.
+Writes mlkem_wycheproof.txt, mldsa_wycheproof.txt and x25519_wycheproof.txt.
+For X25519 it keeps every case. For the other two, of the cases whose comments
+differ only in numbers, it keeps the first of each file, and it leaves out
+seeds of the wrong length, which our functions can't take.
 """
 
 import json
@@ -87,10 +88,19 @@ def mldsa(folder):
                 yield out
 
 
+def x25519(folder):
+    with open(os.path.join(folder, "x25519_test.json")) as f:
+        data = json.load(f)
+    for group in data["testGroups"]:
+        for t in group["tests"]:
+            yield {"op": "agree", "tc": t["tcId"], "secret": t["private"], "public": t["public"], "shared": t["shared"]}
+
+
 def main():
     folder, dest = sys.argv[1:3]
     write(os.path.join(dest, "mlkem_wycheproof.txt"), mlkem(folder))
     write(os.path.join(dest, "mldsa_wycheproof.txt"), mldsa(folder))
+    write(os.path.join(dest, "x25519_wycheproof.txt"), x25519(folder))
 
 
 main()
