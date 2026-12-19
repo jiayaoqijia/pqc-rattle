@@ -59,9 +59,15 @@ This is where each file comes from, and what it does not show.
 
 Some checks were made once, on 2026-12-19, and are not in the tests:
 
+- All 547 ML-DSA and 1,021 SLH-DSA cases of NIST's ACVP files (commit
+  c719d09) passed. Another 295 use pre-hash functions that we don't have.
 - All 2,863 Wycheproof cases for ML-KEM and ML-DSA (commit cb2308f) that were
   tried gave the right result. Those on HPKE were not tried.
 - All 400 ML-DSA vectors of Ethereum's EIP-8051 gave the same keys and
   signatures.
+- LMS and HSS gave the same public keys and signatures, byte for byte, as
+  Cisco's hash-sigs (commit 7768828), with SHA-256 and n = 32, for 37
+  choices of 1 to 8 levels and trees of height 5 and 10. Each verified the
+  other's signatures, and both refused the same damaged ones.
 - ML-KEM, ML-DSA and SLH-DSA agreed with OpenSSL 4.1.1 in 150,462 comparisons
   on random and damaged input.
