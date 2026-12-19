@@ -1,5 +1,5 @@
-// Known-answer tests for XMSS against Botan's vectors (made with the XMSS
-// reference implementation), and self-consistency tests for XMSS^MT.
+// Known-answer tests for XMSS against Botan's vectors, and for XMSS^MT against
+// vectors from the XMSS reference implementation, which also made Botan's.
 
 use katfile::Tally;
 
@@ -11,6 +11,52 @@ fn copy(v: &[u8]) -> Vec<u8> {
         i += 1;
     }
     out
+}
+
+// The signature has to verify, but not with a damaged byte in any of its
+// parts. Where the subtrees are low, the key pair and the signature also have
+// to come out the same from the seed.
+fn mt(t: &mut Tally, i: usize, r: &katfile::Record) {
+    let oid = r.num("oid") as u32;
+    let p = match xmss::xmssmt_params(oid) {
+        Some(p) => p,
+        None => {
+            t.check("mt params", i, false);
+            return;
+        }
+    };
+    let pk = r.hex("pk");
+    let msg = r.hex("msg");
+    let sig = r.hex("sig");
+    t.check("mt reference verify", i, xmss::xmssmt_verify(&pk, &msg, &sig));
+    let mut at = 0;
+    while at < sig.len() {
+        let mut bad = copy(&sig);
+        bad[at] ^= 4;
+        t.check("mt reference damaged", i, !xmss::xmssmt_verify(&pk, &msg, &bad));
+        at += sig.len() / 5 + 1;
+    }
+    if p.tree_height != 5 {
+        return;
+    }
+    let (pk2, mut sk) = match xmss::xmssmt_keygen(oid, &r.hex("seed")) {
+        Some(k) => k,
+        None => {
+            t.check("mt reference keygen refused", i, false);
+            return;
+        }
+    };
+    t.check("mt reference keygen", i, katfile::equal(&pk, &pk2));
+    // The signature starts with its index.
+    let mut k = 0;
+    while k < p.index_bytes {
+        sk[4 + k] = sig[k];
+        k += 1;
+    }
+    match xmss::xmssmt_sign(&sk, &msg) {
+        Some((sig2, _)) => t.check("mt reference sign", i, katfile::equal(&sig, &sig2)),
+        None => t.check("mt reference sign refused", i, false),
+    }
 }
 
 // Signs at `index` under a fixed seed, then checks that the signature
@@ -107,6 +153,8 @@ fn main() {
         } else if r.is("op", "verify") {
             let ok = xmss::xmss_verify(&r.hex("pk"), &r.hex("msg"), &r.hex("sig"));
             t.check("verify", i, ok == (r.num("pass") == 1));
+        } else if r.is("op", "mt") {
+            mt(&mut t, i, r);
         } else if r.is("op", "mt-self") {
             mt_self(&mut t, oid, r.num("index") as u64);
         } else {
