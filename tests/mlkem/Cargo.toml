@@ -13,3 +13,5 @@ path = "src/main.rs"
 [dependencies]
 katfile = { path = "../../crates/katfile" }
 mlkem = { path = "../../crates/mlkem" }
+nistrng = { path = "../../crates/nistrng" }
+sha3 = { path = "../../crates/sha3" }

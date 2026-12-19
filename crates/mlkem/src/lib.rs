@@ -3,9 +3,12 @@
 //
 // Ported from the algorithms in FIPS 203. The functions are the
 // "internal" derandomized ones: the caller supplies the seeds d, z and m.
+// Kyber of round 3, which ML-KEM replaced, is in kyber.rs.
 //
 // Plain loops and fixed-size arrays only, so the file builds with both
 // rustc and the Rattle Rust dialect.
+
+pub mod kyber;
 
 use sha3::Sponge;
 
@@ -306,11 +309,8 @@ fn expand_a(p: &Params, rho: &[u8]) -> [PolyVec; KMAX] {
     a
 }
 
-/// Algorithm 13. Returns (ek, dk_pke).
-fn pke_keygen(p: &Params, d: &[u8; 32]) -> (Vec<u8>, Vec<u8>) {
-    let kb = [p.k as u8];
-    let parts: [&[u8]; 2] = [d, &kb];
-    let gs = g(&parts);
+/// Algorithm 13, from the hash of its seed on. Returns (ek, dk_pke).
+fn pke_keygen(p: &Params, gs: &[u8; 64]) -> (Vec<u8>, Vec<u8>) {
     let rho = &gs[0..32];
     let sigma = &gs[32..64];
     let a = expand_a(p, rho);
@@ -363,6 +363,12 @@ fn pke_encrypt(p: &Params, ek: &[u8], m: &[u8], r: &[u8]) -> Vec<u8> {
     let mut i = 0;
     while i < p.k {
         t[i] = byte_decode(&ek[384 * i..384 * (i + 1)], 12);
+        // ML-KEM has refused larger numbers by now, and Kyber allows them.
+        let mut n = 0;
+        while n < N {
+            t[i][n] = reduce(t[i][n]);
+            n += 1;
+        }
         i += 1;
     }
     let rho = &ek[384 * p.k..384 * p.k + 32];
@@ -501,31 +507,29 @@ pub fn check_dk(p: &Params, dk: &[u8]) -> bool {
     diff == 0
 }
 
-/// Algorithm 16, ML-KEM.KeyGen_internal. Returns (ek, dk).
-pub fn keygen(p: &Params, d: &[u8; 32], z: &[u8; 32]) -> (Vec<u8>, Vec<u8>) {
-    let (ek, dk_pke) = pke_keygen(p, d);
-    let h = sha3::sha3_256(&ek);
+/// dk = dk_pke || ek || H(ek) || z.
+fn full_dk(dk_pke: &[u8], ek: &[u8], z: &[u8; 32]) -> Vec<u8> {
+    let h = sha3::sha3_256(ek);
+    let parts: [&[u8]; 4] = [dk_pke, ek, &h, z];
     let mut dk = Vec::new();
     let mut i = 0;
-    while i < dk_pke.len() {
-        dk.push(dk_pke[i]);
+    while i < 4 {
+        let mut j = 0;
+        while j < parts[i].len() {
+            dk.push(parts[i][j]);
+            j += 1;
+        }
         i += 1;
     }
-    i = 0;
-    while i < ek.len() {
-        dk.push(ek[i]);
-        i += 1;
-    }
-    i = 0;
-    while i < 32 {
-        dk.push(h[i]);
-        i += 1;
-    }
-    i = 0;
-    while i < 32 {
-        dk.push(z[i]);
-        i += 1;
-    }
+    dk
+}
+
+/// Algorithm 16, ML-KEM.KeyGen_internal. Returns (ek, dk).
+pub fn keygen(p: &Params, d: &[u8; 32], z: &[u8; 32]) -> (Vec<u8>, Vec<u8>) {
+    let kb = [p.k as u8];
+    let parts: [&[u8]; 2] = [d, &kb];
+    let (ek, dk_pke) = pke_keygen(p, &g(&parts));
+    let dk = full_dk(&dk_pke, &ek, z);
     (ek, dk)
 }
 
