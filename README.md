@@ -22,6 +22,7 @@ protect anything.
 | `crates/slhdsa` | SLH-DSA, all 12 parameter sets: key generation, signing, verification; pure and pre-hash | FIPS 205 |
 | `crates/lms` | LMS and HSS: verification, key generation, signing | RFC 8554, RFC 9858, SP 800-208 |
 | `crates/xmss` | XMSS and XMSS^MT: verification, key generation, signing | RFC 8391, SP 800-208 |
+| `crates/falcon` | Falcon-512/1024: verification only | Falcon specification, round 3 |
 | `crates/katfile` | Reader for the vector files, used by the tests only | |
 | `tests/*` | One known-answer test binary per scheme | |
 | `vectors/*` | The known-answer files | |
@@ -43,8 +44,10 @@ macOS arm64, in release mode with overflow checks on.
 | ML-DSA | 44, 65, 87 | yes | yes, 339 checks | not run yet | not run yet | none written |
 | SLH-DSA | SHA2 and SHAKE, 128s/128f/192s/192f/256s/256f | yes | yes, 108 checks | not run yet | not run yet | none written |
 | LMS / HSS | SHA-256 and SHAKE256, n = 32 and 24, W1/2/4/8, H5 to H25 | yes | yes, 499 checks (see limits) | not run yet | not run yet | none written |
-| XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes (see limits) | not run yet | not run yet | none written |
-| XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | self-consistency only (see limits) | not run yet | not run yet | none written |
+| XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes, 224 checks (see limits) | not run yet | not run yet | none written |
+| XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | self-consistency only, 150 checks (see limits) | not run yet | not run yet | none written |
+| Falcon | 512, 1024 | verification only | yes, 1600 checks | not run yet | not run yet | none written |
+| HQC | | no | | | | |
 
 "Not run yet" means exactly that: no Rattle compiler has built these
 sources so far, so nothing is known about whether they compile with it,
@@ -85,6 +88,13 @@ pass their vectors when built by it, or get a memory-safety verdict.
   whose subtrees have height 5 and check that damaged signatures are
   refused. XMSS^MT shares all of its code with XMSS, but its signatures
   have not been compared with another implementation.
+- **Falcon**: all 100 signed messages of each of the two NIST
+  known-answer files of the round 3 submission (as kept in Bouncy Castle's
+  test data), and damaged copies that must be refused. Signing and key
+  generation need floating point and are not implemented. FIPS 206
+  (FN-DSA) was not final when this was written, so this is Falcon as
+  submitted, not FN-DSA.
+- **HQC** has not been started.
 
 ## Running the tests with rustc
 
@@ -95,6 +105,7 @@ cargo run --release -p mldsa-kat -- vectors/mldsa.txt
 cargo run --release -p slhdsa-kat -- vectors/slhdsa.txt
 cargo run --release -p lms-kat -- vectors/lms.txt
 cargo run --release -p xmss-kat -- vectors/xmss.txt
+cargo run --release -p falcon-kat -- vectors/falcon.txt
 ```
 
 Each prints `<name>: N passed, 0 failed` and exits with 1 on any failure.

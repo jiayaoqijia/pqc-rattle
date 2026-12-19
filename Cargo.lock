@@ -3,6 +3,21 @@
 version = 4
 
 [[package]]
+name = "falcon"
+version = "0.1.0"
+dependencies = [
+ "sha3",
+]
+
+[[package]]
+name = "falcon-kat"
+version = "0.1.0"
+dependencies = [
+ "falcon",
+ "katfile",
+]
+
+[[package]]
 name = "hashes"
 version = "0.1.0"
 dependencies = [

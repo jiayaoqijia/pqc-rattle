@@ -1,0 +1,12 @@
+[package]
+name = "falcon-kat"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "falcon-kat"
+path = "src/main.rs"
+
+[dependencies]
+falcon = { path = "../../crates/falcon" }
+katfile = { path = "../../crates/katfile" }
