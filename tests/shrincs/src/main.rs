@@ -26,8 +26,11 @@ fn keygen(t: &mut Tally, i: usize, r: &Record) {
             t.check("keygen sk", i, katfile::equal(&sk, &r.hex("sk")));
             t.check("keygen pk", i, katfile::equal(&pk, &r.hex("pk")));
             t.check("check key", i, shrincs::shrincs_check_seckey(&sk));
+            // Damage a root. Another structure could make a tree that takes
+            // hours.
             let mut bad = copy(&sk);
-            bad[48 + i % 34] ^= 1;
+            let at = if i % 2 == 0 { 48 } else { 66 };
+            bad[at + i / 2 % 16] ^= 1;
             t.check("check damaged key", i, !shrincs::shrincs_check_seckey(&bad));
         }
         None => t.check("keygen", i, !r.has("sk")),

@@ -500,7 +500,8 @@ pub fn shrincs_pubkey_from_seckey(sk: &[u8]) -> Option<Vec<u8>> {
 
 /// Whether sk is what `shrincs_keygen` returns for the seed and the structure
 /// inside it. The specification wants this check for every imported key.
-/// It takes as long as key generation.
+/// It takes as long as key generation, so first refuse keys from elsewhere
+/// that name a deeper balanced tree (sk[64] and sk[65]) than you can afford.
 pub fn shrincs_check_seckey(sk: &[u8]) -> bool {
     if sk.len() != SK_LEN {
         return false;
