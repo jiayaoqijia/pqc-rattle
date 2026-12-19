@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "frodo_kat",
+    deps = [
+        "@rattle//library/std",
+        "//crates/frodo",
+        "//crates/katfile",
+        "//crates/nistrng",
+        "//crates/sha3",
+    ],
+)

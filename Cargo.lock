@@ -22,6 +22,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "frodo"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "sha3",
+]
+
+[[package]]
+name = "frodo-kat"
+version = "0.1.0"
+dependencies = [
+ "frodo",
+ "katfile",
+ "nistrng",
+ "sha3",
+]
+
+[[package]]
 name = "hashes"
 version = "0.1.0"
 dependencies = [

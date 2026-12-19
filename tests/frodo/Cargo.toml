@@ -1,0 +1,14 @@
+[package]
+name = "frodo-kat"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "frodo-kat"
+path = "src/main.rs"
+
+[dependencies]
+frodo = { path = "../../crates/frodo" }
+katfile = { path = "../../crates/katfile" }
+nistrng = { path = "../../crates/nistrng" }
+sha3 = { path = "../../crates/sha3" }
