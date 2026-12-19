@@ -1,0 +1,12 @@
+[package]
+name = "mlkem-kat"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "mlkem-kat"
+path = "src/main.rs"
+
+[dependencies]
+katfile = { path = "../../crates/katfile" }
+mlkem = { path = "../../crates/mlkem" }
