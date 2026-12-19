@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "hybrid_kat",
+    o3 = True,
+    deps = [
+        "@rattle//library/std",
+        "//crates/katfile",
+        "//crates/hybrid",
+        "//crates/mlkem",
+        "//crates/x25519",
+    ],
+)

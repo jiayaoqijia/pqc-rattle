@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "hybrid",
+    deps = [
+        "@rattle//library/std",
+        "//crates/mlkem",
+        "//crates/ntruprime",
+        "//crates/sha2",
+        "//crates/sha3",
+        "//crates/x25519",
+    ],
+)
