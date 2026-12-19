@@ -10,6 +10,8 @@ seed, so the files need no other change. Give 0 to keep all cases.
 Sources of the .rsp files:
   NTRU Prime, NTRU, HQC: pqc/crypto of https://github.com/bcgit/bc-test-data
   FrodoKEM, eFrodoKEM:   https://github.com/microsoft/PQCrypto-LWEKE
+  Kyber:                 Kyber-Round3.zip, from the round 3 submissions on
+                         https://csrc.nist.gov/projects/post-quantum-cryptography
 """
 import sys
 
