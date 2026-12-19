@@ -2,7 +2,7 @@
 name = "ntruprime"
 version = "0.1.0"
 edition = "2021"
-license = "Apache-2.0 AND ISC"
+license = "LGPL-3.0-only AND ISC"
 repository.workspace = true
 publish.workspace = true
 

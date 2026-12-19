@@ -1,7 +1,9 @@
 # Third-party sources
 
-The code and documents here are under the Apache License 2.0 (see
-[LICENSE](LICENSE)), except for what this file lists.
+The code and documents here are under the GNU Lesser General Public License,
+version 3 (see [LICENSE](LICENSE)). This file lists what they derive from, and
+whose terms still hold for those parts. The test vectors are not under it, but
+under the terms of their sources.
 
 ## Code
 
@@ -14,12 +16,12 @@ The code and documents here are under the Apache License 2.0 (see
 | `crates/slhdsa` (BLAKE2s sets) | [starknet-io/starknet.js](https://github.com/starknet-io/starknet.js), with noble-post-quantum inside | MIT, below |
 | `crates/wotsc` | [kaspanet/rusty-kaspa, pull request 1201](https://github.com/kaspanet/rusty-kaspa/pull/1201) | ISC, below |
 | `crates/ntruprime/src/sntrup4591761.rs` | [companyzero/sntrup4591761](https://github.com/companyzero/sntrup4591761) | ISC, below |
-| `crates/lean` | [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs), [ethereum/lean-xmss](https://github.com/ethereum/lean-xmss) | MIT or [Apache License 2.0](LICENSE) |
-| `crates/bonsai` | [valargroup/bonsai](https://github.com/valargroup/bonsai) | [Apache License 2.0](LICENSE) |
-| `crates/hybrid` (X25519MLKEM1024) | [zakura-core/zakura](https://github.com/zakura-core/zakura) | MIT or [Apache License 2.0](LICENSE) |
+| `crates/lean` | [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs), [ethereum/lean-xmss](https://github.com/ethereum/lean-xmss) | MIT or [Apache License 2.0](licenses/Apache-2.0.txt) |
+| `crates/bonsai` | [valargroup/bonsai](https://github.com/valargroup/bonsai) | [Apache License 2.0](licenses/Apache-2.0.txt) |
+| `crates/hybrid` (X25519MLKEM1024) | [zakura-core/zakura](https://github.com/zakura-core/zakura) | MIT or [Apache License 2.0](licenses/Apache-2.0.txt) |
 | `crates/shrincs` | [SHRINCS/shrincs-bip](https://github.com/SHRINCS/shrincs-bip) | CC0 or MIT |
-| `crates/uov` | [pqov/pqov](https://github.com/pqov/pqov) | CC0 or [Apache License 2.0](LICENSE) |
-| `crates/blake3` | [BLAKE3-team/BLAKE3](https://github.com/BLAKE3-team/BLAKE3) | CC0 or [Apache License 2.0](LICENSE) |
+| `crates/uov` | [pqov/pqov](https://github.com/pqov/pqov) | CC0 or [Apache License 2.0](licenses/Apache-2.0.txt) |
+| `crates/blake3` | [BLAKE3-team/BLAKE3](https://github.com/BLAKE3-team/BLAKE3) | CC0 or [Apache License 2.0](licenses/Apache-2.0.txt) |
 | `crates/lamport` | the description in [stx-labs/stacks-quantum](https://github.com/stx-labs/stacks-quantum), none of its code | that repository names none |
 | `crates/x25519` | layout of TweetNaCl | public domain |
 | `crates/hqc` | HQC reference implementation, as carried by [liboqs](https://github.com/open-quantum-safe/liboqs) | public domain |
@@ -34,9 +36,10 @@ file names at its top.
 
 ## Test vectors
 
-All files in `vectors/` except `hashes.txt` were converted from the sources
-below, by the scripts in `tools/`: mostly by taking a subset of the cases and
-changing the file format.
+`hashes.txt` and most of `lamport.txt` were made here. The other files in
+`vectors/` come from the sources below: converted by the scripts in `tools/`,
+mostly as a subset of the cases in another format, or written by a program that
+runs the source's code.
 
 | Files | Source | Licence |
 |---|---|---|
@@ -44,18 +47,18 @@ changing the file format.
 | `kyber.txt` | the round 3 package of Kyber, [as NIST published it](https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/round-3-submissions) | CC0 |
 | `x25519.txt` | RFC 7748 | [IETF Trust Legal Provisions](https://trustee.ietf.org/license-info) |
 | `lms_rfc.txt`, part of `lms.txt` | RFC 8554 Appendix F and RFC 9858 Appendix A | [IETF Trust Legal Provisions](https://trustee.ietf.org/license-info) |
-| `mlkem_wycheproof.txt`, `mldsa_wycheproof.txt`, `x25519_wycheproof.txt` | [C2SP/wycheproof](https://github.com/C2SP/wycheproof) | [Apache License 2.0](LICENSE) |
+| `mlkem_wycheproof.txt`, `mldsa_wycheproof.txt`, `x25519_wycheproof.txt` | [C2SP/wycheproof](https://github.com/C2SP/wycheproof) | [Apache License 2.0](licenses/Apache-2.0.txt) |
 | `xmssmt.txt` | output of [XMSS/xmss-reference](https://github.com/XMSS/xmss-reference) | CC0 |
 | `hybrid.txt` | output of OpenSSL and of an OpenSSH server; [zakura-core/zakura](https://github.com/zakura-core/zakura); [dconnolly/draft-connolly-cfrg-xwing-kem](https://github.com/dconnolly/draft-connolly-cfrg-xwing-kem) | none needed; MIT or Apache License 2.0; [IETF Trust Legal Provisions](https://trustee.ietf.org/license-info) |
 | `sntrup4591761.txt` | [companyzero/sntrup4591761](https://github.com/companyzero/sntrup4591761) | ISC, below |
-| `lean.txt` | output of [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) and [ethereum/lean-xmss](https://github.com/ethereum/lean-xmss) | MIT or [Apache License 2.0](LICENSE) |
+| `lean.txt` | output of [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) and [ethereum/lean-xmss](https://github.com/ethereum/lean-xmss) | MIT or [Apache License 2.0](licenses/Apache-2.0.txt) |
 | `shrincs.txt` | output of [SHRINCS/shrincs-bip](https://github.com/SHRINCS/shrincs-bip) | CC0 or MIT |
-| `bonsai.txt` | [valargroup/bonsai](https://github.com/valargroup/bonsai) | [Apache License 2.0](LICENSE) |
+| `bonsai.txt` | [valargroup/bonsai](https://github.com/valargroup/bonsai) | [Apache License 2.0](licenses/Apache-2.0.txt) |
 | `slhdsa_starknet.txt` | test data and output of [starknet-io/starknet.js](https://github.com/starknet-io/starknet.js) | MIT, below |
 | `raccoong.txt` | test data and output of [dogecoinfoundation/libdogecoin](https://github.com/dogecoinfoundation/libdogecoin) | MIT, in [LICENSE-libdogecoin](crates/raccoong/LICENSE-libdogecoin) |
 | `winternitz.txt` | [blueshift-gg/solana-winternitz](https://github.com/blueshift-gg/solana-winternitz) | MIT, below |
 | `wotsc.txt` | test data and output of [rusty-kaspa's pull request 1201](https://github.com/kaspanet/rusty-kaspa/pull/1201); [BLAKE3-team/BLAKE3](https://github.com/BLAKE3-team/BLAKE3) | ISC, below; CC0 or Apache License 2.0 |
-| `uov.txt` | output of [pqov/pqov](https://github.com/pqov/pqov) | CC0 or [Apache License 2.0](LICENSE) |
+| `uov.txt` | output of [pqov/pqov](https://github.com/pqov/pqov) | CC0 or [Apache License 2.0](licenses/Apache-2.0.txt) |
 | `blake2.txt` | [BLAKE2/BLAKE2](https://github.com/BLAKE2/BLAKE2), and output of Python | CC0 |
 | `lamport.txt` | one case from [stx-labs/stacks-quantum](https://github.com/stx-labs/stacks-quantum) | that repository names none |
 | `xmss.txt` | [randombit/botan](https://github.com/randombit/botan) | BSD-2-Clause, below |

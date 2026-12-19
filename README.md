@@ -1,15 +1,24 @@
+<p align="center">
+  <img src="docs/logo.svg" width="112" alt="" />
+</p>
+
 <h1 align="center">pqc-rattle</h1>
 
 <p align="center">
-  <strong>Post-quantum cryptography in Rattle, proved free of undefined behaviour</strong>
+  <strong>Post-quantum cryptography in Rattle, proved memory safe down to the executable</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-experimental-orange" alt="Status: experimental" />
-  <a href="SOUNDNESS.md"><img src="https://img.shields.io/badge/proofs-memory%20safety-blue" alt="Proofs: memory safety" /></a>
-  <a href="vectors/README.md"><img src="https://img.shields.io/badge/known--answer%20checks-17%2C665%20passed-brightgreen" alt="17,665 known-answer checks passed" /></a>
-  <img src="https://img.shields.io/badge/dependencies-none-brightgreen" alt="No dependencies" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-green" alt="Licence: Apache 2.0" /></a>
+  <a href="#formal-verification"><img src="https://img.shields.io/badge/memory_safety-proved-brightgreen.svg" alt="Memory safety: proved"></a>
+  <a href="#testing"><img src="https://img.shields.io/badge/known--answer_checks-17%2C665_passed-brightgreen.svg" alt="Known-answer checks: 17,665 passed"></a>
+  <a href="#security"><img src="https://img.shields.io/badge/status-research%2C_unaudited-orange.svg" alt="Status: research, unaudited"></a>
+  <a href="#licence"><img src="https://img.shields.io/badge/license-LGPL--3.0-blue.svg" alt="License: LGPL-3.0"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start"><img src="https://img.shields.io/badge/also_builds_with-stable_Rust-555.svg?logo=rust" alt="Also builds with stable Rust"></a>
+  <a href="#building-with-rattle"><img src="https://img.shields.io/badge/proofs_on-x86--64_Linux-555.svg?logo=linux&logoColor=white" alt="Proofs on x86-64 Linux"></a>
+  <img src="https://img.shields.io/badge/dependencies-none-555.svg" alt="Dependencies: none">
 </p>
 
 <p align="center">
@@ -20,6 +29,7 @@
   <a href="#formal-verification">Verification</a> &middot;
   <a href="#security">Security</a> &middot;
   <a href="#testing">Testing</a> &middot;
+  <a href="#design">Design</a> &middot;
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
@@ -73,6 +83,26 @@ decapsulation, or signing and verification. "Checks" counts the known-answer
 checks in the tests. All of them pass under stable rustc, on macOS (arm64) and
 Linux (x86-64), and in the programs that Rattle built and proved.
 
+What each one relies on:
+
+```mermaid
+flowchart TB
+  subgraph kem["Key exchange"]
+    direction TB
+    k1["<b>Lattices</b><br/>ML-KEM, Kyber, FrodoKEM,<br/>NTRU, NTRU Prime"]
+    k2["<b>Codes</b><br/>HQC"]
+  end
+  subgraph sig["Signatures"]
+    direction TB
+    s1["<b>Lattices</b><br/>ML-DSA, Falcon,<br/>Raccoon-G"]
+    s2["<b>Hashes</b><br/>SLH-DSA, Bonsai,<br/>leanSPHINCS"]
+    s3["<b>Hashes, with state</b><br/>LMS, HSS, XMSS,<br/>leanXMSS, SHRINCS"]
+    s4["<b>Hashes, one-time</b><br/>Winternitz, WOTS+C,<br/>Lamport"]
+    s5["<b>Quadratic equations</b><br/>UOV"]
+  end
+  kem ~~~ sig
+```
+
 ### Key exchange
 
 | Scheme | Parameter sets | Follows | Crate | Checks |
@@ -86,6 +116,21 @@ Linux (x86-64), and in the programs that Rattle built and proved.
 | NTRU Prime | sntrup and ntrulpr 653, 761, 857, 953, 1013, 1277 | round 3[^ntruprime] | [`ntruprime`](crates/ntruprime) | 420 |
 | sntrup4591761 | | the paper of 2017[^ntruprime] | [`ntruprime`](crates/ntruprime) | 208 |
 | Kyber | 512, 768, 1024 | round 3, before ML-KEM | [`mlkem`](crates/mlkem) | 240 |
+
+A hybrid runs X25519 beside the post-quantum scheme, so an attacker has to
+break both. This is X25519MLKEM768, as browsers use it in TLS 1.3:
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as Server
+  Note over C: ML-KEM-768 keygen<br/>X25519 key pair
+  C->>S: ML-KEM public key, X25519 public key (1,216 bytes)
+  Note over S: ML-KEM-768 encaps<br/>X25519 key pair
+  S->>C: ML-KEM ciphertext, X25519 public key (1,120 bytes)
+  Note over C: ML-KEM-768 decaps
+  Note over C,S: secret = ML-KEM secret, then X25519 secret (64 bytes)
+```
 
 ### Signatures
 
@@ -240,6 +285,24 @@ behaviour. The proof covers every crate below the program and reaches down to
 the x86-64 executable. The compiler found these proofs by itself: nobody had to
 write one.
 
+```mermaid
+flowchart LR
+  src["Source<br/>crates/ and tests/"] --> front["Rattle's front end"]
+  front --> backend["Verified backend"]
+  front --> gen["Proof generator"]
+  backend --> exe["x86-64 executable"]
+  exe --> antt{"AnTT checks<br/>the proof"}
+  gen --> antt
+  antt -- accepted --> verdict["NAME.verdict<br/>no undefined behaviour"]
+  antt -- refused --> fail["The build fails"]
+  classDef trusted stroke:#d97706,stroke-width:3px
+  class front,antt trusted
+```
+
+You have to trust the parts with an orange border, along with the definitions
+and the model of the machine that the proof is about. A mistake in the proof
+generator can't give a false proof, since AnTT would refuse it.
+
 | Property | Evidence |
 |---|---|
 | No undefined behaviour | **Proved**, for the programs that Rattle builds |
@@ -325,6 +388,33 @@ flowchart LR
   rustc --> hostile["tests/hostile<br>damaged input"]
 ```
 
+Some schemes build on others, and all of them on a few shared parts:
+
+```mermaid
+flowchart TB
+  subgraph combined["Built on other schemes"]
+    hybrid
+    shrincs
+    raccoong
+  end
+  subgraph schemes["Schemes"]
+    mlkem
+    ntruprime
+    slhdsa
+    falcon
+    others["mldsa, lms, xmss, hqc, frodo, ntru, uov,<br/>lean, bonsai, winternitz, wotsc, lamport"]
+  end
+  subgraph blocks["Shared parts"]
+    x25519
+    hashes["sha2, sha3, blake2, blake3"]
+    small["aes, sort"]
+  end
+  hybrid --> mlkem & ntruprime & x25519
+  shrincs --> slhdsa
+  raccoong -- "floating-point code" --> falcon
+  schemes --> hashes & small
+```
+
 | Folder | Contents |
 |---|---|
 | [`crates/`](crates) | The schemes and what they build on. `nistrng` and `katfile` are for the tests, except that Raccoon-G expands its seeds with `nistrng` |
@@ -374,9 +464,19 @@ contracts that prove a scheme correct, starting with the hash functions.
 
 ## Licence
 
-[Apache License 2.0](LICENSE). Some crates follow code under the MIT or ISC
-licence, as their `Cargo.toml` says, and the test vectors have terms of their
-own. [THIRD_PARTY.md](THIRD_PARTY.md) lists them all.
+[GNU Lesser General Public License, version 3](LICENSE), which adds permissions
+to the [GPL](licenses/GPL-3.0.txt). Changes to these crates stay under it. A
+program under another licence may use them, but whoever gets that program must
+be able to build it again with a changed version of the crates. Rust links them
+in statically, so see section 4 of the licence for what that takes.
+
+Some crates follow code under the MIT, ISC or Apache 2.0 licence, as their
+`Cargo.toml` says, and the test vectors have terms of their own. Those terms
+still hold for those parts. [THIRD_PARTY.md](THIRD_PARTY.md) lists them all.
+
+The layout of this page owes much to
+[mlkem-native](https://github.com/pq-code-package/mlkem-native) and
+[ETH2030](https://github.com/alt-research/eth2030).
 
 <!-- References -->
 [^fips203]: NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final).

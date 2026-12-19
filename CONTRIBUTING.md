@@ -65,5 +65,6 @@ to it.
 - One change per pull request, against `main`.
 - A bug fix comes with a test that fails without it.
 
-Contributions are under the [Apache License 2.0](LICENSE), as its section 5
-says.
+By contributing, you agree that your work is under the
+[GNU Lesser General Public License, version 3](LICENSE), like the rest. Only
+follow code whose licence allows that: CC0, MIT, ISC, BSD and Apache 2.0 do.
