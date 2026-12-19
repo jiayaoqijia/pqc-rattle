@@ -2,7 +2,7 @@
 
 This is an experiment, not a product. It has had no independent audit, and
 nothing here should protect real data. The README's
-[security notes](README.md#security-notes) list the known weaknesses.
+[security section](README.md#security) list the known weaknesses.
 
 ## Reporting a vulnerability
 
@@ -26,6 +26,7 @@ credit you in the advisory unless you would rather not be named.
 
 - Timing that the README already lists as variable
 - Secrets left in memory after use
-- Reusing the state of LMS, HSS, XMSS or XMSS^MT, which the caller must prevent
+- Using a one-time key or the state of a stateful scheme twice, which the
+  caller must prevent
 - Bugs in Rattle itself, which go to
   [its own repository](https://github.com/anthropics/rattle)

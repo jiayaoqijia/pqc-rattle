@@ -52,8 +52,9 @@ to it.
    [vectors/README.md](vectors/README.md).
 3. Add a test in `tests/NAME`, and the scheme to `tests/hostile` and
    `tools/test.sh`.
-4. Add a row to both tables in the README. Each cell of the status table says
-   what was really run.
+4. Add a row to the README's tables of schemes, with the number of checks that
+   the test prints, and change the total at the top. If a product uses the
+   scheme, add that too, with a source.
 5. List what you followed, and where the vectors came from, in
    [THIRD_PARTY.md](THIRD_PARTY.md).
 

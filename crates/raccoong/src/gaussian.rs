@@ -16,6 +16,9 @@
 // A pair outside of the circle is drawn again, as the format requires. This
 // says nothing about the samples that are kept. (The reference gives up after
 // 512 pairs. About 402 of those are good, and 128 are enough.)
+//
+// Some shifts of 64-bit words are by secret amounts. Those take the same time
+// on 64-bit processors, but maybe not on small 32-bit ones.
 
 use sha3::Sponge;
 

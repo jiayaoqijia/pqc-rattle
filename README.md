@@ -1,20 +1,54 @@
-# pqc-rattle
+<h1 align="center">pqc-rattle</h1>
 
-Post-quantum cryptography in [Rattle](https://github.com/anthropics/rattle), a
-Rust-like language whose compiler checks proofs about the programs it builds.
+<p align="center">
+  <strong>Post-quantum cryptography in Rattle, proved free of undefined behaviour</strong>
+</p>
 
-Ten families of schemes are here: the NIST standards ML-KEM, ML-DSA and
-SLH-DSA, the stateful signatures LMS and XMSS, and Falcon, FrodoKEM, NTRU,
-NTRU Prime and HQC, with the hash functions and AES that they need. Rattle has
-proved every crate free of undefined behaviour. The proved programs pass all
-7,777 of our checks, most of them against published test vectors. The same
-files also build with stable Rust.
+<p align="center">
+  <img src="https://img.shields.io/badge/status-experimental-orange" alt="Status: experimental" />
+  <a href="SOUNDNESS.md"><img src="https://img.shields.io/badge/proofs-memory%20safety-blue" alt="Proofs: memory safety" /></a>
+  <a href="vectors/README.md"><img src="https://img.shields.io/badge/known--answer%20checks-17%2C665%20passed-brightgreen" alt="17,665 known-answer checks passed" /></a>
+  <img src="https://img.shields.io/badge/dependencies-none-brightgreen" alt="No dependencies" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-green" alt="Licence: Apache 2.0" /></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> &middot;
+  <a href="#schemes">Schemes</a> &middot;
+  <a href="#who-uses-these-schemes">Who uses them</a> &middot;
+  <a href="#usage">Usage</a> &middot;
+  <a href="#formal-verification">Verification</a> &middot;
+  <a href="#security">Security</a> &middot;
+  <a href="#testing">Testing</a> &middot;
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+pqc-rattle implements post-quantum key exchange and signatures in
+[Rattle](https://github.com/anthropics/rattle), a Rust-like language whose
+compiler checks proofs about the programs it builds. It has the NIST
+standards, other candidates of NIST's competition, and the schemes that
+blockchains are adopting. The same files also build with stable Rust.
 
 > [!WARNING]
 > **This is an experiment. Do not use it to protect anything.** It has had no
 > audit, and Rattle is itself a research preview with known holes. The proofs
 > are about memory safety. They do not show that the results are right or that
 > the code runs in constant time.
+
+## Highlights
+
+- **Broad.** ML-KEM, ML-DSA and SLH-DSA, the hybrids that TLS and SSH use,
+  stateful hash-based signatures, Falcon, HQC, and newer schemes such as
+  leanSPHINCS, SHRINCS and Bonsai.
+- **Proved.** Rattle has checked that all 22 test programs, with every scheme
+  in them, have no undefined behaviour. No module is left out, and no axiom is
+  added. [SOUNDNESS.md](SOUNDNESS.md) says what that is worth.
+- **Tested against others.** 17,665 checks, most of them against answers from
+  NIST, Wycheproof, RFCs or another implementation. Another 55,000 calls pass
+  damaged input, and none panics.
+- **Plain.** No dependencies, no `unsafe`, no build scripts and no assembly.
+  Loops, arrays and `Vec<u8>` only, so you can read the code next to the
+  specification.
 
 ## Quick start
 
@@ -26,11 +60,129 @@ cd pqc-rattle
 tools/test.sh
 ```
 
-That builds everything, runs all the known-answer tests, and then calls every
-scheme with about 50,000 damaged inputs and 2,550 of the wrong length. Each
-line should end in `0 failed`, `0 accepted` or `0 panics`.
+That builds everything, runs all known-answer tests, and then calls every
+scheme with damaged input. Each line should end in `0 failed`, `0 accepted` or
+`0 panics`. It takes a few minutes, most of them for the trees of XMSS.
 
-This is ML-KEM from Rust, with `mlkem` as a dependency:
+To check the proofs too, see [Building with Rattle](#building-with-rattle).
+
+## Schemes
+
+Every scheme has all its operations: key generation, then encapsulation and
+decapsulation, or signing and verification. "Checks" counts the known-answer
+checks in the tests. All of them pass under stable rustc, on macOS (arm64) and
+Linux (x86-64), and in the programs that Rattle built and proved.
+
+### Key exchange
+
+| Scheme | Parameter sets | Follows | Crate | Checks |
+|---|---|---|---|---:|
+| **ML-KEM** | 512, 768, 1024 | FIPS 203[^fips203] | [`mlkem`](crates/mlkem) | 513 |
+| **Hybrids with X25519** | X25519MLKEM768, X25519MLKEM1024, mlkem768x25519-sha256, sntrup761x25519-sha512, X-Wing | TLS and SSH drafts[^hybrids] | [`hybrid`](crates/hybrid) | 108 |
+| X25519 | | RFC 7748 | [`x25519`](crates/x25519) | 1,048 |
+| HQC | 1, 3, 5 | reference code of 2026-10-12[^hqc] | [`hqc`](crates/hqc) | 180 |
+| FrodoKEM, eFrodoKEM | 640, 976, 1344, each with AES or SHAKE | ISO submission, and round 3[^frodo] | [`frodo`](crates/frodo) | 96 |
+| NTRU | HPS 2048509, 2048677, 4096821, 40961229; HRSS 701, 1373 | round 3[^ntru] | [`ntru`](crates/ntru) | 420 |
+| NTRU Prime | sntrup and ntrulpr 653, 761, 857, 953, 1013, 1277 | round 3[^ntruprime] | [`ntruprime`](crates/ntruprime) | 420 |
+| sntrup4591761 | | the paper of 2017[^ntruprime] | [`ntruprime`](crates/ntruprime) | 208 |
+| Kyber | 512, 768, 1024 | round 3, before ML-KEM | [`mlkem`](crates/mlkem) | 240 |
+
+### Signatures
+
+| Scheme | Parameter sets | Follows | Crate | Checks |
+|---|---|---|---|---:|
+| **ML-DSA** | 44, 65, 87; pure, pre-hash and external-mu | FIPS 204[^fips204] | [`mldsa`](crates/mldsa) | 917 |
+| **SLH-DSA** | all 12; pure and pre-hash | FIPS 205[^fips205] | [`slhdsa`](crates/slhdsa) | 108 |
+| **LMS, HSS** | SHA-256 and SHAKE256, n = 24 and 32, W1 to W8, H5 to H25 | RFC 8554, RFC 9858, SP 800-208[^sp800208] | [`lms`](crates/lms) | 499 |
+| **XMSS, XMSS^MT** | all 21 and all 56 | RFC 8391, SP 800-208[^sp800208] | [`xmss`](crates/xmss) | 752 |
+| Falcon | 512, 1024 | round 3, not FN-DSA[^falcon] | [`falcon`](crates/falcon) | 3,000 |
+| UOV | Ip, Is, III, V | round 3 reference code[^uov] | [`uov`](crates/uov) | 800 |
+
+### Signatures from blockchains
+
+Most of these are drafts, and their formats may still change. Each crate says
+at its top which commit it follows.
+
+| Scheme | From | What it is | Crate | Checks |
+|---|---|---|---|---:|
+| leanSPHINCS, leanXMSS | Ethereum[^lean] | SLH-DSA and XMSS made small with Keccak-256 | [`lean`](crates/lean) | 304 |
+| SHRINCS | Bitcoin, draft BIP 363[^shrincs] | short signatures with state, and a fallback without | [`shrincs`](crates/shrincs) | 551 |
+| Bonsai | Zcash, ZIP 273 and 274[^bonsai] | a relative of SLH-DSA with 20-byte nodes | [`bonsai`](crates/bonsai) | 795 |
+| SLH-DSA with BLAKE2s | Starknet[^starknet] | two sets that are not in FIPS 205 | [`slhdsa`](crates/slhdsa) | 101 |
+| Raccoon-G-44 | Dogecoin[^raccoong] | a lattice scheme with child keys | [`raccoong`](crates/raccoong) | 332 |
+| Winternitz | Solana[^winternitz] | one-time | [`winternitz`](crates/winternitz) | 94 |
+| WOTS+C | Kaspa, an open pull request[^wotsc] | one-time | [`wotsc`](crates/wotsc) | 233 |
+| Lamport | Stacks, a prototype[^lamport] | one-time | [`lamport`](crates/lamport) | 3,092 |
+
+### Building blocks
+
+[`sha3`](crates/sha3) (SHA-3, SHAKE, Keccak-256),
+[`sha2`](crates/sha2) (SHA-256, SHA-512, HMAC, MGF1),
+[`blake2`](crates/blake2) (BLAKE2b and BLAKE2s),
+[`blake3`](crates/blake3),
+[`aes`](crates/aes) (AES-128 and 256, bitsliced) and
+[`sort`](crates/sort) (sorting with a fixed pattern of comparisons).
+The hash functions have 872 checks of their own, and BLAKE2 another 1,982.
+
+## Who uses these schemes
+
+Chains and most web products come from [PQ Tracker](https://pqtracker.xyz) as
+it stood on 19 December 2026. We have not checked each entry, and this changes
+every week. **None of these projects uses the code in this repository.**
+
+| Scheme | Live on a main network | Test networks, prototypes and plans | Web and apps |
+|---|---|---|---|
+| ML-KEM-768 | Bittensor (hiding pending transactions) | Tempo | [Signal](https://signal.org/blog/spqr/) |
+| X25519MLKEM768 | Links between nodes of Filecoin, NEAR's MPC network and one Internet Computer subnet | Tempo | Chrome, Edge, Firefox, Safari, Cloudflare, Fastly, Akamai, CloudFront, Google Cloud, Azure Front Door, OpenSSL, Go, NGINX, HAProxy |
+| X25519MLKEM1024 | Zcash's Zakura nodes, opt-in | | |
+| mlkem768x25519-sha256 | | | [OpenSSH](https://www.openssh.com/pq.html), its default since 10.0 |
+| sntrup761x25519-sha512 | | | OpenSSH, its default from 9.0 until then |
+| X-Wing | | Arc and Canton (plans) | |
+| Kyber | | | The published designs of [iMessage](https://security.apple.com/blog/imessage-pq3/) and [Signal's handshake](https://signal.org/docs/specifications/pqxdh/) |
+| sntrup4591761 | Decred (mixing of coins) | | |
+| ML-DSA-44 | Bittensor (block and finality votes), Stellar (contracts) | Tezos, XRP Ledger, BNB Smart Chain, Conflux | Let's Encrypt account keys, DigiCert private certificates |
+| ML-DSA-65 | Sui, NEAR, Bittensor, ArcBlock and Dora Vota accounts; Stellar and Robinhood Chain contracts | X Layer, XRP Ledger, Polygon | DigiCert private certificates |
+| ML-DSA-87 | Stellar (contracts) | | DigiCert private certificates |
+| SLH-DSA-SHA2-128s | ArcBlock accounts; Arc, Bitcoin Cash and Robinhood Chain contracts | Aptos, XRP Ledger, Polygon, Conflux | |
+| SLH-DSA-SHAKE-128s | Bittensor | Tempo | |
+| SLH-DSA with BLAKE2s | Starknet (opt-in accounts of one wallet) | | |
+| Falcon-512 | Bittensor accounts; contracts on Starknet, Solana, Hyperliquid and Bitcoin Cash | TRON, XRP Ledger, Conflux | |
+| Falcon-1024 | Algorand (accounts and State Proofs), Bittensor | | |
+| LMS | Bitcoin Cash (contracts) | | |
+| leanSPHINCS | Contracts on Ethereum and Gnosis Chain | Ethereum's plan for accounts, which Optimism, Filecoin, Ethereum Classic and others mean to follow | |
+| leanXMSS | | Ethereum's plan for consensus; Tempo, Filecoin | |
+| SHRINCS | | Bitcoin (draft BIP 363), XRP Ledger's validators | |
+| Bonsai | Zcash (transparent addresses) | | |
+| UOV | | XRP Ledger | |
+| Raccoon-G-44 | | Dogecoin (published in transactions, not enforced) | |
+| Winternitz | | Solana | |
+| WOTS+C | | Kaspa | |
+| Lamport | | Stacks (one transfer, through a contract) | |
+
+Chrome and Cloudflare also accept ML-DSA certificates, in private PKIs and from
+origin servers. The contracts are often experiments by third parties, and some
+are known only from what their makers say. We found no user of FrodoKEM, NTRU
+or HQC in these sources.
+
+**The same scheme does not always mean the same bytes.** Some Falcon contracts
+use another hash function, contracts that check leanSPHINCS may have older
+parameters, and each chain decides what exactly is signed. Nothing here has
+been tested against a chain's own transactions, except for two handshakes
+recorded by Zcash's Zakura nodes.
+
+**Not here:** Algorand's deterministic Falcon, whose signatures have another
+format; the XMSS trees of height 5 of Pearl (live) and of height 8 on Solana;
+the XMSS that Tezos tests; the hybrids of TLS with P-256 and P-384; and Ax on
+Solana, for which we found no specification.
+
+## Usage
+
+Add a crate from a checkout, or straight from Git:
+
+```toml
+[dependencies]
+mlkem = { git = "https://github.com/jiayaoqijia/pqc-rattle" }
+```
 
 ```rust
 // In real use, each of these 32-byte seeds has to come from a secure generator.
@@ -42,125 +194,147 @@ let ours = mlkem::decaps(&p, &secret, &ciphertext).expect("the right lengths");
 assert_eq!(ours, theirs);
 ```
 
-All randomness comes from the caller, as it does here. These are the
-"internal" or derandomized functions of the standards.
+Keys, ciphertexts and signatures are byte strings in the format of the
+specification. Bad input gives `None` or `false`, never a panic. The comments
+at the top of each crate say what it expects.
 
-## What is here
+### Which scheme should I use?
 
-| Crate | Contents | Specification |
-|---|---|---|
-| `crates/sha3` | Keccak-f[1600], SHA3-256, SHA3-512, SHAKE128, SHAKE256 | FIPS 202 |
-| `crates/sha2` | SHA-256, SHA-512, HMAC, MGF1 | FIPS 180-4, FIPS 198-1 |
-| `crates/mlkem` | ML-KEM-512/768/1024: key generation, encapsulation, decapsulation, key checks | FIPS 203 |
-| `crates/mldsa` | ML-DSA-44/65/87: key generation, signing, verification; pure, pre-hash and external-mu | FIPS 204 |
-| `crates/slhdsa` | SLH-DSA, all 12 parameter sets: key generation, signing, verification; pure and pre-hash | FIPS 205 |
-| `crates/lms` | LMS and HSS: verification, key generation, signing | RFC 8554, RFC 9858, SP 800-208 |
-| `crates/xmss` | XMSS and XMSS^MT: verification, key generation, signing | RFC 8391, SP 800-208 |
-| `crates/falcon` | Falcon-512/1024: key generation, signing, verification | Falcon specification, round 3 |
-| `crates/frodo` | FrodoKEM and eFrodoKEM 640/976/1344, with AES or SHAKE: key generation, encapsulation, decapsulation | FrodoKEM as submitted to ISO, and round 3 |
-| `crates/ntru` | NTRU-HPS and NTRU-HRSS, six sets: key generation, encapsulation, decapsulation | NTRU specification, round 3 |
-| `crates/ntruprime` | Streamlined NTRU Prime and NTRU LPRime, six sizes each: key generation, encapsulation, decapsulation | NTRU Prime specification, round 3 |
-| `crates/hqc` | HQC-1/3/5: key generation, encapsulation, decapsulation | HQC reference implementation of 2026-10-12 |
-| `crates/aes` | AES-128/256 block encryption, bitsliced | FIPS 197 |
-| `crates/sort` | Sorting with a fixed pattern of comparisons | |
-| `crates/nistrng` | The generator behind NIST's known-answer files, used by the tests only | SP 800-90A |
-| `crates/katfile` | Reader for the vector files, used by the tests only | |
+None of this code, for anything that matters. For study or tests of something
+new, start with the NIST standards: ML-KEM with X25519 for key exchange, and
+ML-DSA or SLH-DSA for signatures. The others are here for systems that already
+use them.
 
-Also:
+### Do I need Rattle?
 
-- `tests/` has a known-answer test for each scheme, and `tests/hostile`, which
-  calls them all with damaged input.
-- `vectors/` has the known answers. [Its README](vectors/README.md) says where
-  they come from and what they leave out.
-- `tools/` has `test.sh` and the scripts that made the vector files.
+No. With `cargo` you get ordinary Rust, compiled by rustc, with the same tests.
+Only the build with Rattle comes with a proof.
 
-The sources are in Rattle's Rust dialect (`.rs` files): plain loops, arrays
-and `Vec<u8>`, without iterators, traits, generics or `unsafe`.
+### Why do I have to pass in the randomness?
 
-## Status
+The functions here are the "internal" or derandomized ones of the standards.
+That way the tests can compare every byte with known answers. It also means
+that the quality of your random bytes is up to you.
 
-Each cell says what was actually run. "rustc" is stable rustc 1.100 on macOS
-arm64 and nightly 2026-08-15 on x86-64 Linux, in release mode with overflow
-checks on. Both gave the same results. "Rattle" is the executable of a proved
-Bazel build with `o3 = True`, made with Rattle's own compiler (commit
-3237c1496) on x86-64 Linux.
+### Does it work without the standard library?
 
-| Scheme | Parameter sets | Ported | Vectors pass under rustc | Vectors pass under Rattle | Proved build | Contracts proved |
-|---|---|---|---|---|---|---|
-| Hash kernels | SHA3-256/512, SHAKE128/256, SHA-256/512, HMAC | yes | yes, 872 checks | yes, 872 checks | yes | none written |
-| ML-KEM | 512, 768, 1024 | yes | yes, 513 checks | yes, 513 checks | yes | none written |
-| ML-DSA | 44, 65, 87 | yes | yes, 917 checks | yes, 917 checks | yes | none written |
-| SLH-DSA | SHA2 and SHAKE, 128s/128f/192s/192f/256s/256f | yes | yes, 108 checks | yes, 108 checks | yes | none written |
-| LMS / HSS | SHA-256 and SHAKE256, n = 32 and 24, W1/2/4/8, H5 to H25 | yes | yes, 499 checks (see limits) | yes, 499 checks | yes | none written |
-| XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes, 224 checks (see limits) | yes, 224 checks | yes | none written |
-| XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | yes, 528 checks (see limits) | yes, 528 checks | yes | none written |
-| Falcon | 512, 1024 | yes | yes, 3000 checks | yes, 3000 checks | yes | none written |
-| FrodoKEM, eFrodoKEM | 640, 976, 1344, each with AES and SHAKE | yes | yes, 96 checks | yes, 96 checks | yes | none written |
-| NTRU | hps2048509, hps2048677, hps4096821, hps40961229, hrss701, hrss1373 | yes | yes, 420 checks | yes, 420 checks | yes | none written |
-| NTRU Prime | sntrup and ntrulpr 653, 761, 857, 953, 1013, 1277 | yes | yes, 420 checks | yes, 420 checks | yes | none written |
-| HQC | 1, 3, 5 | yes | yes, 180 checks | yes, 180 checks | yes | none written |
+Not now. Keys and signatures are returned as `Vec<u8>`, and there is no
+`no_std` build.
 
-"Proved build" means that Rattle checked a proof that the test program, with
-every crate below it, has no undefined behaviour. No module is left out of the
-proof. It does not mean that the answers are right, or that the code never
-panics or always ends. Nobody has written contracts for that yet, so the tests
-are the only evidence of it.
+### How fast is it?
 
-"See limits" refers to [vectors/README.md](vectors/README.md).
+There are no benchmarks yet. The code is portable, without assembly or vector
+instructions, and was written to be read. Expect it to be slower than
+libraries such as [mlkem-native](https://github.com/pq-code-package/mlkem-native).
 
-## Who uses these schemes
+### Is Falcon here the same as FN-DSA?
 
-The chains and most of the web products below come from
-[PQ Tracker](https://pqtracker.xyz) as it stood on 19 December 2026. We have
-not checked each entry ourselves, and this changes every week. None of these
-projects uses the code in this repository.
+No. FIPS 206 was not final when this was written, so this is Falcon as
+submitted to round 3. The formats will differ.
 
-| Scheme here | Chains: live on a main network | Chains: test networks and prototypes | Web and apps |
-|---|---|---|---|
-| ML-KEM-768 | Bittensor (hiding pending transactions). With X25519: Filecoin nodes, NEAR's MPC nodes, one Internet Computer subnet | | With X25519, for TLS: Chrome, Edge, Firefox, Safari, Cloudflare, Fastly, Akamai, CloudFront, Google Cloud, Azure Front Door, OpenSSL, Go, NGINX, HAProxy. Also [OpenSSH](https://www.openssh.com/pq.html) and [Signal](https://signal.org/blog/spqr/) |
-| ML-KEM-1024 | With X25519: Zcash's Zakura nodes, opt-in | Zakura nodes | |
-| ML-DSA-44 | Bittensor (block and finality votes), Stellar (contracts) | Tezos, XRP Ledger, BNB Smart Chain, Conflux | Let's Encrypt account keys, DigiCert private certificates |
-| ML-DSA-65 | Sui, NEAR, Bittensor, ArcBlock and Dora Vota accounts; Stellar and Robinhood Chain contracts | X Layer, XRP Ledger, Polygon | DigiCert private certificates |
-| ML-DSA-87 | Stellar (contracts) | | DigiCert private certificates |
-| SLH-DSA-SHA2-128s | ArcBlock accounts; Arc, Bitcoin Cash and Robinhood Chain contracts | Aptos, XRP Ledger, Polygon, Conflux | |
-| SLH-DSA-SHAKE-128s | Bittensor | Tempo | |
-| Falcon-512 | Bittensor accounts; contracts on Starknet, Solana, Hyperliquid and Bitcoin Cash | TRON, XRP Ledger, Conflux | |
-| Falcon-1024 | Algorand (accounts and State Proofs), Bittensor | | |
-| LMS | Bitcoin Cash (contracts) | | |
-| sntrup761 | | | With X25519: [OpenSSH](https://www.openssh.com/pq.html), its default from 9.0 until ML-KEM replaced it in 10.0 |
+## Formal verification
 
-Chrome and Cloudflare also accept ML-DSA certificates, in private PKIs and from
-origin servers. The contracts are often experiments by third parties, and some
-are known only from what their makers say. Many more chains have drafts or
-plans, mostly for ML-DSA and SLH-DSA. We found no user of FrodoKEM, NTRU or HQC
-in these sources.
+For each program in `tests/`, Rattle checked a proof that no input can make it
+read or write out of bounds, use freed memory, or run into any other undefined
+behaviour. The proof covers every crate below the program and reaches down to
+the x86-64 executable. The compiler found these proofs by itself: nobody had to
+write one.
 
-The same scheme does not always mean the same bytes. Algorand has its own
-deterministic Falcon with another signature format, some Falcon contracts use
-another hash function, and each chain decides what exactly is signed. Nothing
-here has been tested against a chain's own transactions.
+| Property | Evidence |
+|---|---|
+| No undefined behaviour | **Proved**, for the programs that Rattle builds |
+| Right results | Tested only |
+| No panics, whatever the input | Tested only |
+| Always ends | Not shown |
+| Constant time | Not shown; see [Security](#security) |
 
-### What they use that is not here
+Formal verification is never absolute. [SOUNDNESS.md](SOUNDNESS.md) lists what
+is proved, what is assumed and what is known to be missing.
 
-- **X25519**, and so the hybrid key exchanges X25519MLKEM768, X25519MLKEM1024
-  and X-Wing. Only their ML-KEM half is here. X-Wing is planned by Arc and
-  Canton.
-- **leanSPHINCS and leanXMSS**: Ethereum's plans for accounts and consensus,
-  which Optimism, Filecoin, Ethereum Classic and others mean to follow. A few
-  contracts on Ethereum and Gnosis Chain already check leanSPHINCS.
-- **SHRINCS**: Bitcoin's draft BIP 363, and the validators of XRP Ledger's test
-  network.
-- **Bonsai** (Zcash, live) and **UOV** (XRP Ledger's test network).
-- **Other forms of schemes that are here**: Pearl's XMSS with trees of height 5
-  (live), which RFC 8391 does not define; Decred's sntrup4591761 (live), from
-  before round 3; Starknet's SLH-DSA with BLAKE2s; and Kyber, the forerunner of
-  ML-KEM, which the published designs of
-  [iMessage](https://security.apple.com/blog/imessage-pq3/) and
-  [Signal's handshake](https://signal.org/docs/specifications/pqxdh/) name.
-- **One-time signatures and early proposals**: Winternitz (Solana), Lamport
-  (Stacks), WOTS+C (Kaspa), Ax (Solana) and Raccoon-G (Dogecoin).
+## Security
 
-We have not checked which XMSS parameters Tezos tests.
+This code has had no independent audit. The known weaknesses are:
+
+- **Timing is not verified.** Rattle gives no constant-time guarantee and
+  has no intrinsics. The code avoids branches, divisions and table lookups
+  that depend on secrets where the algorithms allow it, but no proof or test
+  covers what the compiler emits. We did search the programs that Rattle built
+  for division instructions, and found none on a secret outside Falcon's key
+  generation.
+- **Known variable time**: Falcon key generation, whose integers have a
+  length that depends on the key; the sampling of HQC's secret vectors, whose
+  rejections its format fixes; UOV signing, which tries again until a linear
+  system has a solution; and Bonsai signing, which searches for a randomizer.
+  The formats of the last two require that.
+- **No secret is wiped** from memory after use.
+- **Some keys must not be used twice.** Winternitz, WOTS+C and Lamport keys
+  sign once. LMS, HSS, XMSS, XMSS^MT, leanXMSS and SHRINCS have a counter or
+  an index, and signing twice with the same one breaks them. Storing it safely
+  is the caller's job.
+- **Some keys wear out.** leanSPHINCS, Bonsai and the stateless half of
+  SHRINCS allow fewer signatures than SLH-DSA does. Their crates say how many,
+  and nothing counts them for you.
+- **Secret keys are trusted.** Signing and decapsulation check the length of
+  a secret key, but mostly not whether its parts belong together. With a
+  malformed one they don't panic, but what they return means nothing.
+  Verification and encapsulation check the public keys that they get.
+- **Other attacks** are out of scope: power and electromagnetic side channels,
+  speculative execution, and faults.
+
+Please report vulnerabilities in private, as [SECURITY.md](SECURITY.md) says.
+
+## Testing
+
+| Compared with | Schemes |
+|---|---|
+| NIST's ACVP files | ML-KEM, ML-DSA, SLH-DSA, LMS |
+| Wycheproof[^wycheproof] | ML-KEM, ML-DSA, X25519 |
+| RFC test cases | LMS, HSS, X25519 |
+| Known-answer files of NIST submissions | Falcon, FrodoKEM, NTRU, NTRU Prime, HQC, Kyber |
+| The official or reference code of the scheme | XMSS, XMSS^MT, UOV, leanSPHINCS, leanXMSS, SHRINCS, Bonsai, WOTS+C, Winternitz, Raccoon-G, the BLAKE2s sets of SLH-DSA, sntrup4591761 |
+| OpenSSL, a real OpenSSH server, handshakes recorded by Zakura, and X-Wing's draft | Hybrids |
+| One published example, the rest made here from the description | Lamport |
+
+[vectors/README.md](vectors/README.md) says where each file comes from and what
+it leaves out. It also lists larger comparisons that were run once, such as
+150,000 with OpenSSL.
+
+To run one test, or more rounds of damaged input:
+
+```sh
+cargo run --release -p mlkem-kat -- vectors/mlkem.txt
+tools/test.sh 200
+```
+
+There is no CI, to save its cost. Run the tests yourself before you rely on a
+commit.
+
+## Design
+
+One set of source files goes through two compilers, and both results have to
+pass the same vectors:
+
+```mermaid
+flowchart LR
+  src["crates/<br>one source"] --> rattle["Rattle<br>x86-64 Linux"]
+  src --> rustc["stable rustc<br>any system"]
+  rattle --> proved["proved programs"]
+  rustc --> plain["ordinary programs"]
+  vectors["vectors/<br>known answers"] --> proved
+  vectors --> plain
+  rustc --> hostile["tests/hostile<br>damaged input"]
+```
+
+| Folder | Contents |
+|---|---|
+| [`crates/`](crates) | The schemes and what they build on. `nistrng` and `katfile` are for the tests, except that Raccoon-G expands its seeds with `nistrng` |
+| [`tests/`](tests) | A known-answer test for each scheme, and `tests/hostile` |
+| [`vectors/`](vectors) | The known answers, as plain text |
+| [`tools/`](tools) | `test.sh`, and the programs that made the vectors |
+
+The sources use little of the language, so that both compilers take them: no
+iterators, traits, generics or `unsafe`. [CONTRIBUTING.md](CONTRIBUTING.md) has
+the rules.
 
 ## Building with Rattle
 
@@ -185,40 +359,43 @@ This needs x86-64 Linux and [Bazel](https://bazel.build) 9.3.1.
    ```
 
 The first build also checks the proofs of Rattle's standard library, and took
-16 minutes on 8 cores. Later ones take seconds.
+16 minutes on 8 cores. Later ones take seconds to a few minutes.
 
-## Security notes
+## Have a question?
 
-- **Timing is not verified.** Rattle gives no constant-time guarantee and
-  has no intrinsics. The lattice code avoids secret-dependent branches,
-  divisions and table lookups where the algorithms call for it (Barrett
-  and special-form reductions, masked selects, a masked comparison in
-  decapsulation), but no proof or test covers what the compiler emits. We did
-  search the programs that Rattle built for division instructions, and found
-  none on a secret outside Falcon's key generation.
-- **Known variable time**: Falcon key generation, whose integers have a
-  length that depends on the key, and the sampling of HQC's secret
-  vectors, whose rejections its format fixes.
-- **No secret is wiped** from memory after use.
-- **LMS, HSS, XMSS and XMSS^MT are stateful.** Signing twice with the same
-  index breaks them. The signing functions take the index or state and
-  return the next one; storing it safely is the caller's job.
-- **Secret keys are trusted.** Signing and decapsulation check the length of
-  a secret key, but mostly not whether its parts belong together. With a
-  malformed one they don't panic, but what they return means nothing. Falcon
-  signing does refuse such a key, and ML-DSA signing refuses one whose
-  coefficients are out of range. Verification and encapsulation check the
-  public keys that they get.
-
-To report a vulnerability, see [SECURITY.md](SECURITY.md).
+For bugs, questions and ideas, please open a GitHub issue. For anything that
+could be a security problem, use the private form in
+[SECURITY.md](SECURITY.md) instead.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Contracts that prove a scheme correct
-would be the most valuable addition.
+See [CONTRIBUTING.md](CONTRIBUTING.md). The most valuable addition would be
+contracts that prove a scheme correct, starting with the hash functions.
 
 ## Licence
 
-[Apache License 2.0](LICENSE). Parts of Falcon follow code under the MIT
-licence, and the test vectors have terms of their own:
+[Apache License 2.0](LICENSE). Parts of Falcon and Raccoon-G follow code under
+the MIT licence, and the test vectors have terms of their own.
 [THIRD_PARTY.md](THIRD_PARTY.md) lists them all.
+
+<!-- References -->
+[^fips203]: NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final).
+[^fips204]: NIST, [FIPS 204: Module-Lattice-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/204/final).
+[^fips205]: NIST, [FIPS 205: Stateless Hash-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/205/final).
+[^sp800208]: NIST, [SP 800-208: Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final), with [RFC 8391](https://www.rfc-editor.org/rfc/rfc8391) and [RFC 8554](https://www.rfc-editor.org/rfc/rfc8554).
+[^hybrids]: `crates/hybrid/src/lib.rs` names the draft or RFC that each one follows.
+[^hqc]: [The HQC submission](https://pqc-hqc.org/).
+[^frodo]: [FrodoKEM](https://frodokem.org/), and Microsoft's [PQCrypto-LWEKE](https://github.com/microsoft/PQCrypto-LWEKE).
+[^ntru]: [NTRU](https://ntru.org/), and its [reference code](https://github.com/jschanck/ntru).
+[^ntruprime]: [NTRU Prime](https://ntruprime.cr.yp.to/).
+[^falcon]: [Falcon](https://falcon-sign.info/).
+[^uov]: [pqov/pqov](https://github.com/pqov/pqov). Keys and signatures of rounds 1 and 2 have other sizes.
+[^lean]: [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) and [ethereum/lean-xmss](https://github.com/ethereum/lean-xmss).
+[^shrincs]: [SHRINCS/shrincs-bip](https://github.com/SHRINCS/shrincs-bip).
+[^bonsai]: [valargroup/bonsai](https://github.com/valargroup/bonsai).
+[^starknet]: [starknet-io/starknet.js](https://github.com/starknet-io/starknet.js).
+[^raccoong]: [dogecoinfoundation/libdogecoin](https://github.com/dogecoinfoundation/libdogecoin).
+[^winternitz]: [blueshift-gg/solana-winternitz](https://github.com/blueshift-gg/solana-winternitz).
+[^wotsc]: [kaspanet/rusty-kaspa, pull request 1201](https://github.com/kaspanet/rusty-kaspa/pull/1201).
+[^lamport]: [stx-labs/stacks-quantum](https://github.com/stx-labs/stacks-quantum).
+[^wycheproof]: [C2SP/wycheproof](https://github.com/C2SP/wycheproof).

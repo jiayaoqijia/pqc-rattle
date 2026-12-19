@@ -9,6 +9,19 @@ The code and documents here are under the Apache License 2.0 (see
 |---|---|---|
 | `crates/falcon/src/{fpr,sign,keygen}.rs` | Falcon reference implementation, Thomas Pornin | MIT, in [LICENSE-falcon](crates/falcon/LICENSE-falcon) |
 | `crates/frodo` | formats of [microsoft/PQCrypto-LWEKE](https://github.com/microsoft/PQCrypto-LWEKE) | MIT, below |
+| `crates/raccoong` | [dogecoinfoundation/libdogecoin](https://github.com/dogecoinfoundation/libdogecoin), and Falcon's arithmetic as above | MIT, in [LICENSE-libdogecoin](crates/raccoong/LICENSE-libdogecoin) |
+| `crates/winternitz` | [blueshift-gg/solana-winternitz](https://github.com/blueshift-gg/solana-winternitz) | MIT, below |
+| `crates/slhdsa` (BLAKE2s sets) | [starknet-io/starknet.js](https://github.com/starknet-io/starknet.js), with noble-post-quantum inside | MIT, below |
+| `crates/wotsc` | [kaspanet/rusty-kaspa, pull request 1201](https://github.com/kaspanet/rusty-kaspa/pull/1201) | ISC, below |
+| `crates/ntruprime/src/sntrup4591761.rs` | [companyzero/sntrup4591761](https://github.com/companyzero/sntrup4591761) | ISC, below |
+| `crates/lean` | [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs), [ethereum/lean-xmss](https://github.com/ethereum/lean-xmss) | MIT or [Apache License 2.0](LICENSE) |
+| `crates/bonsai` | [valargroup/bonsai](https://github.com/valargroup/bonsai) | [Apache License 2.0](LICENSE) |
+| `crates/hybrid` (X25519MLKEM1024) | [zakura-core/zakura](https://github.com/zakura-core/zakura) | MIT or [Apache License 2.0](LICENSE) |
+| `crates/shrincs` | [SHRINCS/shrincs-bip](https://github.com/SHRINCS/shrincs-bip) | CC0 or MIT |
+| `crates/uov` | [pqov/pqov](https://github.com/pqov/pqov) | CC0 or [Apache License 2.0](LICENSE) |
+| `crates/blake3` | [BLAKE3-team/BLAKE3](https://github.com/BLAKE3-team/BLAKE3) | CC0 or [Apache License 2.0](LICENSE) |
+| `crates/lamport` | the description in [stx-labs/stacks-quantum](https://github.com/stx-labs/stacks-quantum), none of its code | that repository names none |
+| `crates/x25519` | layout of TweetNaCl | public domain |
 | `crates/hqc` | HQC reference implementation, as carried by [liboqs](https://github.com/open-quantum-safe/liboqs) | public domain |
 | `crates/ntru` | [NTRU reference implementation](https://github.com/jschanck/ntru) | CC0 |
 | `crates/ntruprime` | structure of the NTRU Prime reference implementation | public domain |
@@ -28,9 +41,23 @@ changing the file format.
 | Files | Source | Licence |
 |---|---|---|
 | `mlkem.txt`, `mldsa.txt`, `slhdsa.txt`, part of `lms.txt` | [usnistgov/ACVP-Server](https://github.com/usnistgov/ACVP-Server) | NIST notice, below |
+| `kyber.txt` | the round 3 package of Kyber, [as NIST published it](https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/round-3-submissions) | CC0 |
+| `x25519.txt` | RFC 7748 | [IETF Trust Legal Provisions](https://trustee.ietf.org/license-info) |
 | `lms_rfc.txt`, part of `lms.txt` | RFC 8554 Appendix F and RFC 9858 Appendix A | [IETF Trust Legal Provisions](https://trustee.ietf.org/license-info) |
-| `mlkem_wycheproof.txt`, `mldsa_wycheproof.txt` | [C2SP/wycheproof](https://github.com/C2SP/wycheproof) | [Apache License 2.0](LICENSE) |
+| `mlkem_wycheproof.txt`, `mldsa_wycheproof.txt`, `x25519_wycheproof.txt` | [C2SP/wycheproof](https://github.com/C2SP/wycheproof) | [Apache License 2.0](LICENSE) |
 | `xmssmt.txt` | output of [XMSS/xmss-reference](https://github.com/XMSS/xmss-reference) | CC0 |
+| `hybrid.txt` | output of OpenSSL and of an OpenSSH server; [zakura-core/zakura](https://github.com/zakura-core/zakura); [dconnolly/draft-connolly-cfrg-xwing-kem](https://github.com/dconnolly/draft-connolly-cfrg-xwing-kem) | none needed; MIT or Apache License 2.0; [IETF Trust Legal Provisions](https://trustee.ietf.org/license-info) |
+| `sntrup4591761.txt` | [companyzero/sntrup4591761](https://github.com/companyzero/sntrup4591761) | ISC, below |
+| `lean.txt` | output of [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) and [ethereum/lean-xmss](https://github.com/ethereum/lean-xmss) | MIT or [Apache License 2.0](LICENSE) |
+| `shrincs.txt` | output of [SHRINCS/shrincs-bip](https://github.com/SHRINCS/shrincs-bip) | CC0 or MIT |
+| `bonsai.txt` | [valargroup/bonsai](https://github.com/valargroup/bonsai) | [Apache License 2.0](LICENSE) |
+| `slhdsa_starknet.txt` | test data and output of [starknet-io/starknet.js](https://github.com/starknet-io/starknet.js) | MIT, below |
+| `raccoong.txt` | test data and output of [dogecoinfoundation/libdogecoin](https://github.com/dogecoinfoundation/libdogecoin) | MIT, in [LICENSE-libdogecoin](crates/raccoong/LICENSE-libdogecoin) |
+| `winternitz.txt` | [blueshift-gg/solana-winternitz](https://github.com/blueshift-gg/solana-winternitz) | MIT, below |
+| `wotsc.txt` | test data and output of [rusty-kaspa's pull request 1201](https://github.com/kaspanet/rusty-kaspa/pull/1201); [BLAKE3-team/BLAKE3](https://github.com/BLAKE3-team/BLAKE3) | ISC, below; CC0 or Apache License 2.0 |
+| `uov.txt` | output of [pqov/pqov](https://github.com/pqov/pqov) | CC0 or [Apache License 2.0](LICENSE) |
+| `blake2.txt` | [BLAKE2/BLAKE2](https://github.com/BLAKE2/BLAKE2), and output of Python | CC0 |
+| `lamport.txt` | one case from [stx-labs/stacks-quantum](https://github.com/stx-labs/stacks-quantum) | that repository names none |
 | `xmss.txt` | [randombit/botan](https://github.com/randombit/botan) | BSD-2-Clause, below |
 | `frodo.txt` | [microsoft/PQCrypto-LWEKE](https://github.com/microsoft/PQCrypto-LWEKE) | MIT, below |
 | `falcon.txt`, `ntru.txt`, `ntruprime.txt`, `hqc.txt` | known-answer files of the NIST submissions, as kept in [bcgit/bc-test-data](https://github.com/bcgit/bc-test-data) | that repository names none |
@@ -61,6 +88,55 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE
+```
+
+### solana-winternitz, starknet.js and noble-post-quantum
+
+```
+MIT License
+
+Copyright (c) 2026 L0STE
+Copyright (c) StarkWare Ltd.
+Copyright (c) 2024 Paul Miller (https://paulmillr.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
+```
+
+### rusty-kaspa and sntrup4591761
+
+```
+ISC License
+
+Copyright (c) 2022-2024 Kaspa developers
+Copyright (c) 2017 Company 0 LLC.
+
+Permission to use, copy, modify, and distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
 ### Botan
