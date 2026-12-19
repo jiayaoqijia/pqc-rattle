@@ -1,0 +1,15 @@
+[package]
+name = "lean-kat"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "lean-kat"
+path = "src/main.rs"
+
+[dependencies]
+katfile = { path = "../../crates/katfile" }
+lean = { path = "../../crates/lean" }

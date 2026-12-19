@@ -1,4 +1,5 @@
-// Keccak-f[1600], SHA3-256, SHA3-512, SHAKE128 and SHAKE256 (FIPS 202).
+// Keccak-f[1600], SHA3-256, SHA3-512, SHAKE128 and SHAKE256 (FIPS 202), and
+// the older Keccak-256.
 //
 // Plain loops and fixed-size arrays only, so the file builds with both
 // rustc and the Rattle Rust dialect.
@@ -124,6 +125,12 @@ impl Sponge {
         Sponge::new(72, 0x06)
     }
 
+    /// Keccak-256 as Ethereum uses it: SHA3-256 with the padding from before
+    /// the standard.
+    pub fn keccak_256() -> Sponge {
+        Sponge::new(136, 0x01)
+    }
+
     fn xor_byte(&mut self, at: usize, b: u8) {
         self.s[at / 8] ^= (b as u64) << (8 * (at % 8) as u32);
     }
@@ -190,6 +197,14 @@ pub fn sha3_512(input: &[u8]) -> [u8; 64] {
     let mut sp = Sponge::sha3_512();
     sp.absorb(input);
     let mut out = [0u8; 64];
+    sp.squeeze(&mut out);
+    out
+}
+
+pub fn keccak_256(input: &[u8]) -> [u8; 32] {
+    let mut sp = Sponge::keccak_256();
+    sp.absorb(input);
+    let mut out = [0u8; 32];
     sp.squeeze(&mut out);
     out
 }

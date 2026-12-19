@@ -84,8 +84,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "hybrid"
+version = "0.1.0"
+dependencies = [
+ "mlkem",
+ "ntruprime",
+ "sha2",
+ "sha3",
+ "x25519",
+]
+
+[[package]]
+name = "hybrid-kat"
+version = "0.1.0"
+dependencies = [
+ "hybrid",
+ "katfile",
+ "mlkem",
+ "x25519",
+]
+
+[[package]]
 name = "katfile"
 version = "0.1.0"
+
+[[package]]
+name = "lean"
+version = "0.1.0"
+dependencies = [
+ "sha3",
+]
+
+[[package]]
+name = "lean-kat"
+version = "0.1.0"
+dependencies = [
+ "katfile",
+ "lean",
+]
 
 [[package]]
 name = "lms"
@@ -132,6 +168,8 @@ version = "0.1.0"
 dependencies = [
  "katfile",
  "mlkem",
+ "nistrng",
+ "sha3",
 ]
 
 [[package]]
@@ -204,6 +242,18 @@ dependencies = [
 [[package]]
 name = "sort"
 version = "0.1.0"
+
+[[package]]
+name = "x25519"
+version = "0.1.0"
+
+[[package]]
+name = "x25519-kat"
+version = "0.1.0"
+dependencies = [
+ "katfile",
+ "x25519",
+]
 
 [[package]]
 name = "xmss"
