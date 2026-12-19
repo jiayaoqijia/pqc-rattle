@@ -1,0 +1,13 @@
+[package]
+name = "hashes"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "hashes"
+path = "src/main.rs"
+
+[dependencies]
+katfile = { path = "../../crates/katfile" }
+sha2 = { path = "../../crates/sha2" }
+sha3 = { path = "../../crates/sha3" }

@@ -1,0 +1,8 @@
+# Lets the Rust-dialect sources be built and tested with stable rustc.
+# The Rattle builds use the BUILD.bazel files instead.
+[workspace]
+resolver = "2"
+members = ["crates/*", "tests/*"]
+
+[profile.release]
+overflow-checks = true
