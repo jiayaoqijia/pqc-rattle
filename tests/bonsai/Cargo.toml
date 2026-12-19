@@ -1,0 +1,15 @@
+[package]
+name = "bonsai-kat"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "bonsai-kat"
+path = "src/main.rs"
+
+[dependencies]
+bonsai = { path = "../../crates/bonsai" }
+katfile = { path = "../../crates/katfile" }

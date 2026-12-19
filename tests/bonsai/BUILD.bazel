@@ -1,0 +1,11 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "bonsai_kat",
+    o3 = True,
+    deps = [
+        "@rattle//library/std",
+        "//crates/bonsai",
+        "//crates/katfile",
+    ],
+)
