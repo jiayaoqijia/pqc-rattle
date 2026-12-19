@@ -374,9 +374,9 @@ contracts that prove a scheme correct, starting with the hash functions.
 
 ## Licence
 
-[Apache License 2.0](LICENSE). Parts of Falcon and Raccoon-G follow code under
-the MIT licence, and the test vectors have terms of their own.
-[THIRD_PARTY.md](THIRD_PARTY.md) lists them all.
+[Apache License 2.0](LICENSE). Some crates follow code under the MIT or ISC
+licence, as their `Cargo.toml` says, and the test vectors have terms of their
+own. [THIRD_PARTY.md](THIRD_PARTY.md) lists them all.
 
 <!-- References -->
 [^fips203]: NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final).
