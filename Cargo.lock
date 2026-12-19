@@ -3,6 +3,10 @@
 version = 4
 
 [[package]]
+name = "aes"
+version = "0.1.0"
+
+[[package]]
 name = "falcon"
 version = "0.1.0"
 dependencies = [
@@ -78,6 +82,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nistrng"
+version = "0.1.0"
+dependencies = [
+ "aes",
+]
+
+[[package]]
 name = "sha2"
 version = "0.1.0"
 
@@ -100,6 +111,10 @@ dependencies = [
  "katfile",
  "slhdsa",
 ]
+
+[[package]]
+name = "sort"
+version = "0.1.0"
 
 [[package]]
 name = "xmss"
