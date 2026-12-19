@@ -1,11 +1,12 @@
 // Calls every scheme with damaged and random keys, ciphertexts and
-// signatures, and fails if any call panics.
+// signatures, and fails if any call panics. Also checks that good ones are
+// refused when they are a byte too long or too short.
 //
 // usage: hostile <rounds> [seed] ; run from the repository root
 //
 // This is for rustc only: it catches panics, which Rattle can't, so there is
-// no BUILD.bazel here. It checks only that calls return. Whether damaged
-// input is refused is up to the known-answer tests.
+// no BUILD.bazel here. Whether input with other damage is refused is up to
+// the known-answer tests.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -61,6 +62,8 @@ impl Random {
 struct Report {
     calls: usize,
     panics: BTreeMap<String, usize>,
+    lengths: usize,
+    accepted: BTreeMap<String, usize>,
 }
 
 impl Report {
@@ -69,6 +72,20 @@ impl Report {
         if catch_unwind(AssertUnwindSafe(f)).is_err() {
             let place = LAST.with(|l| l.borrow().clone());
             *self.panics.entry(format!("{what}: {place}")).or_default() += 1;
+        }
+    }
+
+    /// Checks that `f` takes `good`, but not with bytes added or removed.
+    fn exact(&mut self, what: &str, good: &[u8], f: impl Fn(&[u8]) -> bool) {
+        assert!(f(good), "{what}: good input was refused");
+        let longer = |extra: &[u8]| [good, extra].concat();
+        let cut = |n: usize| good[..good.len() - n].to_vec();
+        for bad in [longer(&[0]), longer(&[1]), longer(&[0; 64]), cut(1), cut(4), Vec::new()] {
+            self.lengths += 1;
+            if !matches!(catch_unwind(AssertUnwindSafe(|| f(&bad))), Ok(false)) {
+                let change = bad.len() as i64 - good.len() as i64;
+                *self.accepted.entry(format!("{what}, {change:+} bytes")).or_default() += 1;
+            }
         }
     }
 }
@@ -88,7 +105,9 @@ fn kem(
     encaps: impl Fn(&[u8]) -> bool,
     decaps: impl Fn(&[u8], &[u8]) -> bool,
 ) {
-    assert!(encaps(pk) && decaps(sk, ct), "{name}: a good key was refused");
+    r.exact(&format!("{name} public key"), pk, &encaps);
+    r.exact(&format!("{name} ciphertext"), ct, |c| decaps(sk, c));
+    r.exact(&format!("{name} secret key"), sk, |k| decaps(k, ct));
     for i in 0..rounds {
         let bad = x.damage(pk, i);
         r.call(&format!("{name} encaps, bad public key"), || encaps(&bad));
@@ -175,7 +194,10 @@ fn lattice_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
         let (pk, sk) = (0..).find_map(|_| falcon::keygen(n, &x.bytes(falcon::SEED_LEN))).expect("some seed works");
         let (msg, nonce, seed) = (x.bytes(40), x.bytes(falcon::NONCE_LEN), x.bytes(falcon::SEED_LEN));
         let sig = falcon::sign(&sk, &msg, &nonce, &seed).expect("good key");
-        assert!(falcon::verify(&pk, &msg, &nonce, &sig));
+        r.exact("falcon public key", &pk, |k| falcon::verify(k, &msg, &nonce, &sig));
+        r.exact("falcon nonce", &nonce, |v| falcon::verify(&pk, &msg, v, &sig));
+        r.exact("falcon signature", &sig, |s| falcon::verify(&pk, &msg, &nonce, s));
+        r.exact("falcon secret key", &sk, |k| falcon::sign(k, &msg, &nonce, &seed).is_some());
         for i in 0..rounds {
             let bad = x.damage(&pk, i);
             r.call("falcon verify, bad public key", || falcon::verify(&bad, &msg, &nonce, &sig));
@@ -194,7 +216,9 @@ fn lattice_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
         let (pk, sk) = mldsa::keygen(&p, &x.array());
         let (msg, rnd) = (x.bytes(50), x.array());
         let sig = mldsa::sign(&p, &sk, &msg, &[], &rnd).expect("good key");
-        assert!(mldsa::verify(&p, &pk, &msg, &[], &sig));
+        r.exact("mldsa public key", &pk, |k| mldsa::verify(&p, k, &msg, &[], &sig));
+        r.exact("mldsa signature", &sig, |s| mldsa::verify(&p, &pk, &msg, &[], s));
+        r.exact("mldsa secret key", &sk, |k| mldsa::sign(&p, k, &msg, &[], &rnd).is_some());
         for i in 0..rounds {
             let bad = x.damage(&pk, i);
             r.call("mldsa verify, bad public key", || mldsa::verify(&p, &bad, &msg, &[], &sig));
@@ -257,6 +281,23 @@ fn hash_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
             }
         }
     }
+    for p in [slhdsa::SLH_DSA_SHA2_128F, slhdsa::SLH_DSA_SHAKE_192F, slhdsa::SLH_DSA_SHA2_256F] {
+        let seed = x.bytes(p.pk_len() / 2);
+        let (sk, pk) = slhdsa::slh_keygen_internal(&p, &seed, &seed, &seed).expect("right lengths");
+        let sig = slhdsa::slh_sign(&p, &msg, &[], &sk, None).expect("good key");
+        r.exact("slhdsa public key", &pk, |k| slhdsa::slh_verify(&p, &msg, &sig, &[], k));
+        r.exact("slhdsa signature", &sig, |s| slhdsa::slh_verify(&p, &msg, s, &[], &pk));
+        r.exact("slhdsa secret key", &sk, |k| slhdsa::slh_sign(&p, &msg, &[], k, None).is_some());
+    }
+    for v in load("lms").iter().filter(|v| v.has("pub") && v.has("msg") && v.has("sig")) {
+        let (pk, msg, sig) = (v.hex("pub"), v.hex("msg"), v.hex("sig"));
+        for (name, verify) in [("lms", lms::lms_verify as fn(&[u8], &[u8], &[u8]) -> bool), ("hss", lms::hss_verify)] {
+            if verify(&pk, &msg, &sig) {
+                r.exact(&format!("{name} public key"), &pk, |k| verify(k, &msg, &sig));
+                r.exact(&format!("{name} signature"), &sig, |s| verify(&pk, &msg, s));
+            }
+        }
+    }
     let set = lms::lms_params(lms::LMS_SHA256_M32_H5).expect("known set");
     let ots = lms::ots_params(lms::LMOTS_SHA256_N32_W8).expect("known set");
     for len in 0..40 {
@@ -269,6 +310,10 @@ fn hash_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
     }
     for v in load("xmss").iter().filter(|v| v.is("op", "verify")) {
         let (pk, msg, sig) = (v.hex("pk"), v.hex("msg"), v.hex("sig"));
+        if xmss::xmss_verify(&pk, &msg, &sig) {
+            r.exact("xmss public key", &pk, |k| xmss::xmss_verify(k, &msg, &sig));
+            r.exact("xmss signature", &sig, |s| xmss::xmss_verify(&pk, &msg, s));
+        }
         for i in 0..rounds.min(16) {
             let (mut key, bad) = (x.damage(&pk, i), x.damage(&sig, i));
             for words in [0, 1] {
@@ -314,6 +359,10 @@ fn main() {
     for (what, times) in &r.panics {
         println!("{times} x {what}");
     }
+    for (what, times) in &r.accepted {
+        println!("{times} x accepted {what}");
+    }
+    println!("lengths: {} wrong lengths, {} accepted", r.lengths, r.accepted.values().sum::<usize>());
     println!("hostile: {} calls, {} panics", r.calls, r.panics.values().sum::<usize>());
-    std::process::exit(if r.panics.is_empty() { 0 } else { 1 });
+    std::process::exit(if r.panics.is_empty() && r.accepted.is_empty() { 0 } else { 1 });
 }
