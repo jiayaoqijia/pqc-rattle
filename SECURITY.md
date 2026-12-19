@@ -2,7 +2,7 @@
 
 This is an experiment, not a product. It has had no independent audit, and
 nothing here should protect real data. The README's
-[security section](README.md#security) list the known weaknesses.
+[security section](README.md#security) lists the known weaknesses.
 
 ## Reporting a vulnerability
 

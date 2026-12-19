@@ -71,9 +71,8 @@ This is where each file comes from, and what it does not show.
 - **XMSS^MT**: one signature for each of the 56 sets in `xmssmt.txt`, made
   with the XMSS reference implementation by `tools/xmssmt_reference.c`. All
   have to verify. For the 21 sets whose subtrees have height 5, the key pair
-  and the signature also have to match byte for byte. Those of height 10
-  matched once too, but take too long for the tests. Our key generation and
-  signing were never run for subtrees of height 20.
+  and the signature also have to match byte for byte. The taller ones take too
+  long for the tests, and matched once; see below.
 - **Falcon**: all 100 cases of each of the two NIST known-answer files of
   the round 3 submission (as kept in Bouncy Castle's test data). Key pairs
   and signatures have to match byte for byte, and damaged copies must be
@@ -126,6 +125,10 @@ Some checks were made once, on 2026-12-19, and are not in the tests:
   Winternitz parameter, two of height 20 (W1 and W4), and others with several
   levels. Each verified the other's signatures, and both refused the same
   damaged ones: 9,460 comparisons.
+- XMSS and XMSS^MT gave the same key pair and the same signature as the
+  reference implementation for all 21 and all 56 sets. For the 21 sets with
+  trees of height 20, both ran with a change that computes the leaves on many
+  cores. One of those was also run without it, which took our code 73 minutes.
 - All 300 cases of the Kyber package, all 128 of sntrup4591761, and all 100 per
   set of UOV passed.
 - leanSPHINCS and leanXMSS accepted 9 signatures that leanVM made, and refused
