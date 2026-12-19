@@ -218,6 +218,13 @@ def stored(ref, checkout):
                  (pk, msg, b"contexu", sl_sig, False), (pk, msg, ctx, b"\xfe" + sl_sig[1:], False)):
         out.append(verify(ref, *case))
 
+    # A context of 256 bytes, whose length would be 0 as a single byte. Then
+    # this would be the same as the signed message with no context.
+    root, rest = pk[16:32], rng.randbytes(240)
+    sig = ref.shrincs_sign(rest + root + msg, b"", sk, 2, None)
+    out.append(verify(ref, pk, rest + root + msg, b"", sig, True))
+    out.append(verify(ref, pk, msg, root + rest, sig, False))
+
     # Leaves at any depth, with the last index and one past it, if its bytes
     # can hold that.
     for depth in (1, 7, 8, 9, 15, 16, 17, 24, 25, 31, 32, 33, 40, 255):
