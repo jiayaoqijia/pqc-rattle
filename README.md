@@ -43,29 +43,30 @@ the "internal" or derandomized functions of the standards.
 
 Each cell says what was actually run. "rustc" is stable rustc 1.100 on
 macOS arm64 and nightly 2026-08-15 on x86-64 Linux, in release mode with
-overflow checks on. Both gave the same results. "Rattle" is Rattle's own
-compiler (commit 3237c1496) on x86-64 Linux, with `-O3` and without proofs.
-All but XMSS and XMSS^MT also passed without optimization, where those two
-had not finished after 45 minutes.
+overflow checks on. Both gave the same results. "Rattle" is the executable
+of a proved Bazel build with `o3 = True`, made with Rattle's own compiler
+(commit 3237c1496) on x86-64 Linux.
 
 | Scheme | Parameter sets | Ported | Vectors pass under rustc | Vectors pass under Rattle | Proved build | Contracts proved |
 |---|---|---|---|---|---|---|
-| Hash kernels | SHA3-256/512, SHAKE128/256, SHA-256/512, HMAC | yes | yes, 872 checks | yes, 872 checks | not run yet | none written |
-| ML-KEM | 512, 768, 1024 | yes | yes, 390 checks | yes, 390 checks | not run yet | none written |
-| ML-DSA | 44, 65, 87 | yes | yes, 339 checks | yes, 339 checks | not run yet | none written |
-| SLH-DSA | SHA2 and SHAKE, 128s/128f/192s/192f/256s/256f | yes | yes, 108 checks | yes, 108 checks | not run yet | none written |
-| LMS / HSS | SHA-256 and SHAKE256, n = 32 and 24, W1/2/4/8, H5 to H25 | yes | yes, 499 checks (see limits) | yes, 499 checks | not run yet | none written |
-| XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes, 224 checks (see limits) | yes, 224 checks | not run yet | none written |
-| XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | self-consistency only, 150 checks (see limits) | self-consistency only, 150 checks | not run yet | none written |
-| Falcon | 512, 1024 | yes | yes, 2800 checks | yes, 2800 checks | not run yet | none written |
-| FrodoKEM, eFrodoKEM | 640, 976, 1344, each with AES and SHAKE | yes | yes, 96 checks | yes, 96 checks | not run yet | none written |
-| NTRU | hps2048509, hps2048677, hps4096821, hps40961229, hrss701, hrss1373 | yes | yes, 420 checks | yes, 420 checks | not run yet | none written |
-| NTRU Prime | sntrup and ntrulpr 653, 761, 857, 953, 1013, 1277 | yes | yes, 420 checks | yes, 420 checks | not run yet | none written |
-| HQC | 1, 3, 5 | yes | yes, 180 checks | yes, 180 checks | not run yet | none written |
+| Hash kernels | SHA3-256/512, SHAKE128/256, SHA-256/512, HMAC | yes | yes, 872 checks | yes, 872 checks | yes | none written |
+| ML-KEM | 512, 768, 1024 | yes | yes, 390 checks | yes, 390 checks | yes | none written |
+| ML-DSA | 44, 65, 87 | yes | yes, 339 checks | yes, 339 checks | yes | none written |
+| SLH-DSA | SHA2 and SHAKE, 128s/128f/192s/192f/256s/256f | yes | yes, 108 checks | yes, 108 checks | yes | none written |
+| LMS / HSS | SHA-256 and SHAKE256, n = 32 and 24, W1/2/4/8, H5 to H25 | yes | yes, 499 checks (see limits) | yes, 499 checks | yes | none written |
+| XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes, 224 checks (see limits) | yes, 224 checks | yes | none written |
+| XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | self-consistency only, 150 checks (see limits) | self-consistency only, 150 checks | yes | none written |
+| Falcon | 512, 1024 | yes | yes, 2800 checks | yes, 2800 checks | yes | none written |
+| FrodoKEM, eFrodoKEM | 640, 976, 1344, each with AES and SHAKE | yes | yes, 96 checks | yes, 96 checks | yes | none written |
+| NTRU | hps2048509, hps2048677, hps4096821, hps40961229, hrss701, hrss1373 | yes | yes, 420 checks | yes, 420 checks | yes | none written |
+| NTRU Prime | sntrup and ntrulpr 653, 761, 857, 953, 1013, 1277 | yes | yes, 420 checks | yes, 420 checks | yes | none written |
+| HQC | 1, 3, 5 | yes | yes, 180 checks | yes, 180 checks | yes | none written |
 
-"Not run yet" means exactly that. No proved build has been tried, so
-nothing here has a memory-safety verdict yet. Rattle makes no guarantees
-for a build without proofs.
+"Proved build" means that Rattle checked a proof that the test program, with
+every crate below it, has no undefined behavior. No code here is `unsafe`,
+and no module is left out of the proof. It does not mean that the answers
+are right, or that the code never panics or always ends. Nobody has written
+contracts for that yet, so the vectors are the only evidence of it.
 
 Under rustc, every scheme was also called with damaged and random keys,
 ciphertexts and signatures, about 320,000 calls in all. This found one
@@ -153,7 +154,8 @@ bazel-bin/tests/mlkem/mlkem_kat vectors/mlkem.txt
 
 A Bazel build also proves the crate. In the Rust dialect that verdict is
 about memory safety only: a program may still panic or return a wrong
-answer.
+answer. The first build also checks the proofs of Rattle's standard library,
+so `bazel build //tests/...` took 16 minutes on 8 cores.
 
 ## Security notes
 
