@@ -1,7 +1,9 @@
-// Known-answer tests for Falcon verification against the signed messages
-// of the NIST test files, and damaged copies of them.
+// Known-answer tests for Falcon against the round 3 test files: key pairs,
+// signatures and verification, and damaged copies that must be refused. The
+// random bytes of each case come from its seed, as in NIST's generator.
 
 use katfile::Tally;
+use nistrng::Drbg;
 
 fn copy(v: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
@@ -13,6 +15,14 @@ fn copy(v: &[u8]) -> Vec<u8> {
     out
 }
 
+fn append(a: &mut Vec<u8>, b: &[u8]) {
+    let mut i = 0;
+    while i < b.len() {
+        a.push(b[i]);
+        i += 1;
+    }
+}
+
 fn main() {
     let records = katfile::load_from_args();
     let mut t = Tally::new();
@@ -22,6 +32,34 @@ fn main() {
         let pk = r.hex("pk");
         let sm = r.hex("sm");
         let msg = r.hex("msg");
+        let sk = r.hex("sk");
+        let n = if pk[0] == 9 { 512 } else { 1024 };
+        let mut rng = Drbg::new(&r.hex("seed"));
+        match falcon::keygen(n, &rng.bytes(falcon::SEED_LEN)) {
+            Some((pk2, sk2)) => {
+                t.check("keygen pk", i, katfile::equal(&pk, &pk2));
+                t.check("keygen sk", i, katfile::equal(&sk, &sk2));
+            }
+            None => t.check("keygen refused", i, false),
+        }
+        let nonce = rng.bytes(falcon::NONCE_LEN);
+        let seed = rng.bytes(falcon::SEED_LEN);
+        match falcon::sign(&sk, &msg, &nonce, &seed) {
+            Some(sig) => {
+                let mut sm2 = vec![(sig.len() >> 8) as u8, sig.len() as u8];
+                append(&mut sm2, &nonce);
+                append(&mut sm2, &msg);
+                append(&mut sm2, &sig);
+                t.check("sign", i, katfile::equal(&sm, &sm2));
+            }
+            None => t.check("sign refused", i, false),
+        }
+        // The first coefficient of f is off by one or so, so that no short G
+        // goes with it.
+        let mut badsk = copy(&sk);
+        badsk[1] ^= 4;
+        t.check("damaged sk", i, falcon::sign(&badsk, &msg, &nonce, &seed).is_none());
+        t.check("short sk", i, falcon::sign(&sk[1..], &msg, &nonce, &seed).is_none());
         match falcon::open(&pk, &sm) {
             Some((from, to)) => t.check("message", i, katfile::equal(&sm[from..to], &msg)),
             None => t.check("verify", i, false),

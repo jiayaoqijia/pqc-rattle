@@ -6,5 +6,6 @@ rattle_binary(
         "@rattle//library/std",
         "//crates/falcon",
         "//crates/katfile",
+        "//crates/nistrng",
     ],
 )

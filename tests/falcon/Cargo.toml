@@ -10,3 +10,4 @@ path = "src/main.rs"
 [dependencies]
 falcon = { path = "../../crates/falcon" }
 katfile = { path = "../../crates/katfile" }
+nistrng = { path = "../../crates/nistrng" }
