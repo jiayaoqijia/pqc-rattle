@@ -75,8 +75,8 @@ fn decode_pk(n: usize, bytes: &[u8]) -> Option<[u32; NMAX]> {
 
 /// The compressed encoding of s2: per coefficient a sign bit, the low
 /// seven bits, and the rest in unary. Returns the coefficients mod q.
-/// Refuses values above 2047, a negative zero, input that ends early, and
-/// anything but zero bits after the last coefficient.
+/// Refuses values above 2047, a negative zero, input that ends early, bytes
+/// after the last coefficient, and anything but zero bits in its last byte.
 fn decode_sig(n: usize, bytes: &[u8]) -> Option<[u32; NMAX]> {
     let mut s = [0u32; NMAX];
     let total = bytes.len() * 8;
@@ -114,6 +114,9 @@ fn decode_sig(n: usize, bytes: &[u8]) -> Option<[u32; NMAX]> {
         }
         s[i] = if negative { Q - v } else { v };
         i += 1;
+    }
+    if total - pos >= 8 {
+        return None;
     }
     while pos < total {
         if (bytes[pos / 8] >> (7 - pos % 8) as u32) & 1 != 0 {

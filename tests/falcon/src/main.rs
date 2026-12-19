@@ -88,6 +88,12 @@ fn main() {
         short[0] = (len >> 8) as u8;
         short[1] = len as u8;
         t.check("cut short, length fixed", i, falcon::open(&pk, &short).is_none());
+        // A zero byte at the end, which the length field includes.
+        let mut long = copy(&sm);
+        long.push(0);
+        long[0] = ((len + 2) >> 8) as u8;
+        long[1] = (len + 2) as u8;
+        t.check("zero byte added", i, falcon::open(&pk, &long).is_none());
         i += 1;
     }
     t.finish("falcon");
