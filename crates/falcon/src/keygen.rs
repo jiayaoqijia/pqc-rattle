@@ -694,7 +694,7 @@ fn from_key(f: &[i32]) -> Poly {
 }
 
 /// Whether f G - g F = q. No sum exceeds 2^11 * 2^7 * 2^7.
-fn is_solution(f: &[i32], g: &[i32], big_f: &[i32], big_g: &[i32]) -> bool {
+pub fn is_solution(f: &[i32], g: &[i32], big_f: &[i32], big_g: &[i32]) -> bool {
     let n = f.len();
     let mut sums = vec![0i32; n];
     sums[0] = -(Q as i32);

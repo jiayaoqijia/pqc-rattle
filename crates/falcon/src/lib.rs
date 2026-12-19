@@ -349,7 +349,7 @@ pub fn sign(sk: &[u8], msg: &[u8], nonce: &[u8], seed: &[u8]) -> Option<Vec<u8>>
         ok = ok & (big_g[i] >= -127) & (big_g[i] <= 127);
         i += 1;
     }
-    if !ok {
+    if !ok || !keygen::is_solution(&f, &g, &big_f, &big_g) {
         return None;
     }
     let c = hash_to_point(n, nonce, msg);

@@ -59,6 +59,10 @@ fn main() {
         let mut badsk = copy(&sk);
         badsk[1] ^= 4;
         t.check("damaged sk", i, falcon::sign(&badsk, &msg, &nonce, &seed).is_none());
+        // All coefficients are -1, also those of G, but f G - g F is 0.
+        let mut flat = vec![0xffu8; sk.len()];
+        flat[0] = sk[0];
+        t.check("sk of no lattice", i, falcon::sign(&flat, &msg, &nonce, &seed).is_none());
         t.check("short sk", i, falcon::sign(&sk[1..], &msg, &nonce, &seed).is_none());
         match falcon::open(&pk, &sm) {
             Some((from, to)) => t.check("message", i, katfile::equal(&sm[from..to], &msg)),
