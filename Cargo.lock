@@ -50,6 +50,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "hostile"
+version = "0.1.0"
+dependencies = [
+ "falcon",
+ "frodo",
+ "hqc",
+ "katfile",
+ "lms",
+ "mldsa",
+ "mlkem",
+ "ntru",
+ "ntruprime",
+ "slhdsa",
+ "xmss",
+]
+
+[[package]]
 name = "hqc"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,24 @@
+[package]
+name = "hostile"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "hostile"
+path = "src/main.rs"
+
+[dependencies]
+falcon = { path = "../../crates/falcon" }
+frodo = { path = "../../crates/frodo" }
+hqc = { path = "../../crates/hqc" }
+katfile = { path = "../../crates/katfile" }
+lms = { path = "../../crates/lms" }
+mldsa = { path = "../../crates/mldsa" }
+mlkem = { path = "../../crates/mlkem" }
+ntru = { path = "../../crates/ntru" }
+ntruprime = { path = "../../crates/ntruprime" }
+slhdsa = { path = "../../crates/slhdsa" }
+xmss = { path = "../../crates/xmss" }
