@@ -43,19 +43,20 @@ the "internal" or derandomized functions of the standards.
 
 Each cell says what was actually run. "rustc" is stable rustc 1.100 on
 macOS arm64 and nightly 2026-08-15 on x86-64 Linux, in release mode with
-overflow checks on. Both gave the same results. "Rattle" is the stage 1
-compiler of Rattle's bootstrap (commit 3237c1496) on x86-64 Linux, without
-proofs and without optimization.
+overflow checks on. Both gave the same results. "Rattle" is Rattle's own
+compiler (commit 3237c1496) on x86-64 Linux, with `-O3` and without proofs.
+All but XMSS and XMSS^MT also passed without optimization, where those two
+had not finished after 45 minutes.
 
 | Scheme | Parameter sets | Ported | Vectors pass under rustc | Vectors pass under Rattle | Proved build | Contracts proved |
 |---|---|---|---|---|---|---|
 | Hash kernels | SHA3-256/512, SHAKE128/256, SHA-256/512, HMAC | yes | yes, 872 checks | yes, 872 checks | not run yet | none written |
 | ML-KEM | 512, 768, 1024 | yes | yes, 390 checks | yes, 390 checks | not run yet | none written |
 | ML-DSA | 44, 65, 87 | yes | yes, 339 checks | yes, 339 checks | not run yet | none written |
-| SLH-DSA | SHA2 and SHAKE, 128s/128f/192s/192f/256s/256f | yes | yes, 108 checks | compiles, vectors not run yet | not run yet | none written |
+| SLH-DSA | SHA2 and SHAKE, 128s/128f/192s/192f/256s/256f | yes | yes, 108 checks | yes, 108 checks | not run yet | none written |
 | LMS / HSS | SHA-256 and SHAKE256, n = 32 and 24, W1/2/4/8, H5 to H25 | yes | yes, 499 checks (see limits) | yes, 499 checks | not run yet | none written |
-| XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes, 224 checks (see limits) | compiles, vectors not run yet | not run yet | none written |
-| XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | self-consistency only, 150 checks (see limits) | compiles, vectors not run yet | not run yet | none written |
+| XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes, 224 checks (see limits) | yes, 224 checks | not run yet | none written |
+| XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | self-consistency only, 150 checks (see limits) | self-consistency only, 150 checks | not run yet | none written |
 | Falcon | 512, 1024 | yes | yes, 2800 checks | yes, 2800 checks | not run yet | none written |
 | FrodoKEM, eFrodoKEM | 640, 976, 1344, each with AES and SHAKE | yes | yes, 96 checks | yes, 96 checks | not run yet | none written |
 | NTRU | hps2048509, hps2048677, hps4096821, hps40961229, hrss701, hrss1373 | yes | yes, 420 checks | yes, 420 checks | not run yet | none written |
@@ -169,7 +170,8 @@ answer.
   index breaks them. The signing functions take the index or state and
   return the next one; storing it safely is the caller's job.
 - **Inputs to signing and decapsulation are trusted** to be well-formed
-  keys of the right length; verification and encapsulation check theirs.
+  keys of the right length; verification and encapsulation check theirs. Falcon
+  signing also refuses a key whose four polynomials do not belong together.
 
 ## Sources and licences
 
