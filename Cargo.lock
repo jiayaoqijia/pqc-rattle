@@ -262,6 +262,21 @@ name = "sort"
 version = "0.1.0"
 
 [[package]]
+name = "winternitz"
+version = "0.1.0"
+dependencies = [
+ "sha3",
+]
+
+[[package]]
+name = "winternitz-kat"
+version = "0.1.0"
+dependencies = [
+ "katfile",
+ "winternitz",
+]
+
+[[package]]
 name = "x25519"
 version = "0.1.0"
 
