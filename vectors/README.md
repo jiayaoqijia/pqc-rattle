@@ -114,6 +114,8 @@ Some checks were made once, on 2026-12-19, and are not in the tests:
 
 - All 547 ML-DSA and 1,021 SLH-DSA cases of NIST's ACVP files (commit
   c719d09) passed. Another 295 use pre-hash functions that we don't have.
+  The same ML-DSA cases passed again after its signing code lost two branches
+  on secret values. 120,000 signatures were the same before and after.
 - All 2,863 Wycheproof cases for ML-KEM and ML-DSA (commit cb2308f) that were
   tried gave the right result. Those on HPKE were not tried.
 - All 400 ML-DSA vectors of Ethereum's EIP-8051 gave the same keys and

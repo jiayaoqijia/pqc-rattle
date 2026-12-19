@@ -143,6 +143,11 @@ const ZETAS: [u32; 256] = [
     8077412, 3531229, 4405932, 4606686, 1900052, 7598542, 1054478, 7648983,
 ];
 
+/// 1 if a >= b, else 0, for a < 2^31 and 0 < b < 2^31, without a branch.
+fn at_least(a: u32, b: u32) -> u32 {
+    (b - 1).wrapping_sub(a) >> 31
+}
+
 /// Subtracts q when t >= q, for t < 2^31, without a branch.
 fn cond_sub(t: u32) -> u32 {
     let over = (Q - 1).wrapping_sub(t) >> 31;
@@ -668,7 +673,9 @@ pub fn sign_mu(p: &Params, sk: &[u8], mu: &[u8; 64], rnd: &[u8; 32]) -> Option<V
         h.squeeze(&mut ctilde[..p.ctilde]);
         let mut c = sample_in_ball(p, &ctilde[..p.ctilde]);
         ntt(&mut c);
-        let mut ok = true;
+        // 1 if a bound below is missed. The values that miss one are secret, so
+        // neither they nor their signs may decide a branch.
+        let mut bad = 0;
         // z = y + c s1
         let mut z = [zero(); LMAX];
         i = 0;
@@ -679,9 +686,7 @@ pub fn sign_mu(p: &Params, sk: &[u8], mu: &[u8; 64], rnd: &[u8; 32]) -> Option<V
             let mut n = 0;
             while n < N {
                 z[i][n] = add_q(y[i][n], cs[n]);
-                if abs_q(z[i][n]) >= p.gamma1 - p.beta {
-                    ok = false;
-                }
+                bad |= at_least(abs_q(z[i][n]), p.gamma1 - p.beta);
                 n += 1;
             }
             i += 1;
@@ -701,24 +706,20 @@ pub fn sign_mu(p: &Params, sk: &[u8], mu: &[u8; 64], rnd: &[u8; 32]) -> Option<V
             while n < N {
                 let r = sub_q(w[i][n], cs[n]);
                 let (_, r0) = decompose(p, r);
-                let mag = if r0 < 0 { -r0 } else { r0 };
-                if (mag as u32) >= p.gamma2 - p.beta {
-                    ok = false;
-                }
-                if abs_q(ct[n]) >= p.gamma2 {
-                    ok = false;
-                }
+                let sign = r0 >> 31;
+                let mag = (r0 ^ sign).wrapping_sub(sign) as u32;
+                bad |= at_least(mag, p.gamma2 - p.beta);
+                bad |= at_least(abs_q(ct[n]), p.gamma2);
                 // MakeHint(-ct0, w - cs2 + ct0)
                 let with = add_q(r, ct[n]);
-                if high_bits(p, with) != high_bits(p, r) {
-                    hints[i][n] = 1;
-                    count += 1;
-                }
+                let hint = at_least(high_bits(p, with) ^ high_bits(p, r), 1);
+                hints[i][n] = hint as u8;
+                count += hint as usize;
                 n += 1;
             }
             i += 1;
         }
-        if ok && count <= p.omega {
+        if bad == 0 && count <= p.omega {
             let mut sig = Vec::new();
             append(&mut sig, &ctilde[..p.ctilde]);
             i = 0;
