@@ -1,4 +1,5 @@
-// Known-answer tests for SLH-DSA against the NIST ACVP vectors.
+// Known-answer tests for SLH-DSA against the NIST ACVP vectors, and for the
+// BLAKE2s sets against starknet.js.
 
 use katfile::Record;
 use katfile::Tally;
@@ -28,6 +29,10 @@ fn params(r: &Record) -> Option<slhdsa::Params> {
         Some(slhdsa::SLH_DSA_SHA2_256F)
     } else if r.is("set", "SLH-DSA-SHAKE-256f") {
         Some(slhdsa::SLH_DSA_SHAKE_256F)
+    } else if r.is("set", "SLH-DSA-BLAKE2s-128s") {
+        Some(slhdsa::SLH_DSA_BLAKE2S_128S)
+    } else if r.is("set", "SLH-BLAKE2s-128s") {
+        Some(slhdsa::SLH_DSA_BLAKE2S_TAGGED_128S)
     } else {
         None
     }
@@ -66,16 +71,15 @@ fn sign(p: &slhdsa::Params, r: &Record, addrnd: Option<&[u8]>) -> Option<Vec<u8>
     }
 }
 
-fn verify(p: &slhdsa::Params, r: &Record) -> bool {
+fn verify(p: &slhdsa::Params, r: &Record, sig: &[u8]) -> bool {
     let pk = r.hex("pk");
     let msg = r.hex("msg");
-    let sig = r.hex("sig");
     if r.is("iface", "internal") {
-        slhdsa::slh_verify_internal(p, &msg, &sig, &pk)
+        slhdsa::slh_verify_internal(p, &msg, sig, &pk)
     } else if r.is("iface", "pure") {
-        slhdsa::slh_verify(p, &msg, &sig, &r.hex("ctx"), &pk)
+        slhdsa::slh_verify(p, &msg, sig, &r.hex("ctx"), &pk)
     } else if r.is("iface", "prehash") {
-        slhdsa::hash_slh_verify(p, &msg, &sig, &r.hex("ctx"), prehash(r), &pk)
+        slhdsa::hash_slh_verify(p, &msg, sig, &r.hex("ctx"), prehash(r), &pk)
     } else {
         panic!("unknown interface")
     }
@@ -116,7 +120,8 @@ fn main() {
                         None => t.check("sign refused", tc, false),
                     }
                 } else if r.is("op", "verify") {
-                    t.check("verify", tc, verify(&p, r) == (r.num("pass") == 1));
+                    let sig = katfile::hex_like(&records, r, "sig");
+                    t.check("verify", tc, verify(&p, r, &sig) == (r.num("pass") == 1));
                 } else {
                     t.check("unknown op", tc, false);
                 }
