@@ -227,14 +227,25 @@ impl Blake2b {
     pub fn update(&mut self, data: &[u8]) {
         let mut i = 0;
         while i < data.len() {
-            if self.pos == 128 {
-                self.count = self.count.wrapping_add(128);
-                compress64(&mut self.h, &self.buf, self.count, false);
-                self.pos = 0;
+            self.flush();
+            let mut take = 128 - self.pos;
+            if take > data.len() - i {
+                take = data.len() - i;
             }
-            self.buf[self.pos] = data[i];
-            self.pos += 1;
-            i += 1;
+            self.buf[self.pos..self.pos + take].copy_from_slice(&data[i..i + take]);
+            self.pos += take;
+            i += take;
+        }
+    }
+
+    /// Hashes a full block that waits, so that copies of this state don't each
+    /// have to. Only for a state that more data will follow: the digest is
+    /// wrong if the message ends here.
+    pub fn flush(&mut self) {
+        if self.pos == 128 {
+            self.count = self.count.wrapping_add(128);
+            compress64(&mut self.h, &self.buf, self.count, false);
+            self.pos = 0;
         }
     }
 
@@ -329,14 +340,25 @@ impl Blake2s {
     pub fn update(&mut self, data: &[u8]) {
         let mut i = 0;
         while i < data.len() {
-            if self.pos == 64 {
-                self.count = self.count.wrapping_add(64);
-                compress32(&mut self.h, &self.buf, self.count, false);
-                self.pos = 0;
+            self.flush();
+            let mut take = 64 - self.pos;
+            if take > data.len() - i {
+                take = data.len() - i;
             }
-            self.buf[self.pos] = data[i];
-            self.pos += 1;
-            i += 1;
+            self.buf[self.pos..self.pos + take].copy_from_slice(&data[i..i + take]);
+            self.pos += take;
+            i += take;
+        }
+    }
+
+    /// Hashes a full block that waits, so that copies of this state don't each
+    /// have to. Only for a state that more data will follow: the digest is
+    /// wrong if the message ends here.
+    pub fn flush(&mut self) {
+        if self.pos == 64 {
+            self.count = self.count.wrapping_add(64);
+            compress32(&mut self.h, &self.buf, self.count, false);
+            self.pos = 0;
         }
     }
 
