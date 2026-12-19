@@ -393,7 +393,8 @@ fn rej_bounded_poly(p: &Params, seed: &[u8], r: usize) -> Poly {
                 let z = ((buf[at] >> (4 * half) as u32) & 15) as u32;
                 if p.eta == 2 {
                     if z < 15 {
-                        a[n] = sub_q(2, z % 5);
+                        // z mod 5 without a division, since z is secret.
+                        a[n] = sub_q(2, z - 5 * ((z * 205) >> 10));
                         n += 1;
                     }
                 } else if z < 9 {
