@@ -7,7 +7,7 @@ Ten families of schemes are here: the NIST standards ML-KEM, ML-DSA and
 SLH-DSA, the stateful signatures LMS and XMSS, and Falcon, FrodoKEM, NTRU,
 NTRU Prime and HQC, with the hash functions and AES that they need. Rattle has
 proved every crate free of undefined behaviour. The proved programs pass all
-6,498 of our checks, most of them against published test vectors. The same
+6,698 of our checks, most of them against published test vectors. The same
 files also build with stable Rust.
 
 > [!WARNING]
@@ -27,8 +27,8 @@ tools/test.sh
 ```
 
 That builds everything, runs all the known-answer tests, and then calls every
-scheme with about 50,000 damaged inputs. Each line should end in `0 failed` or
-`0 panics`.
+scheme with about 50,000 damaged inputs and 2,550 of the wrong length. Each
+line should end in `0 failed`, `0 accepted` or `0 panics`.
 
 This is ML-KEM from Rust, with `mlkem` as a dependency:
 
@@ -94,7 +94,7 @@ Bazel build with `o3 = True`, made with Rattle's own compiler (commit
 | LMS / HSS | SHA-256 and SHAKE256, n = 32 and 24, W1/2/4/8, H5 to H25 | yes | yes, 499 checks (see limits) | yes, 499 checks | yes | none written |
 | XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes, 224 checks (see limits) | yes, 224 checks | yes | none written |
 | XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | self-consistency only, 150 checks (see limits) | self-consistency only, 150 checks | yes | none written |
-| Falcon | 512, 1024 | yes | yes, 2800 checks | yes, 2800 checks | yes | none written |
+| Falcon | 512, 1024 | yes | yes, 3000 checks | yes, 3000 checks | yes | none written |
 | FrodoKEM, eFrodoKEM | 640, 976, 1344, each with AES and SHAKE | yes | yes, 96 checks | yes, 96 checks | yes | none written |
 | NTRU | hps2048509, hps2048677, hps4096821, hps40961229, hrss701, hrss1373 | yes | yes, 420 checks | yes, 420 checks | yes | none written |
 | NTRU Prime | sntrup and ntrulpr 653, 761, 857, 953, 1013, 1277 | yes | yes, 420 checks | yes, 420 checks | yes | none written |
@@ -140,7 +140,9 @@ The first build also checks the proofs of Rattle's standard library, and took
   has no intrinsics. The lattice code avoids secret-dependent branches,
   divisions and table lookups where the algorithms call for it (Barrett
   and special-form reductions, masked selects, a masked comparison in
-  decapsulation), but nothing checks what the compiler emits.
+  decapsulation), but no proof or test covers what the compiler emits. We did
+  search the programs that Rattle built for division instructions, and found
+  none on a secret outside Falcon's key generation.
 - **Known variable time**: Falcon key generation, whose integers have a
   length that depends on the key, and the sampling of HQC's secret
   vectors, whose rejections its format fixes.
