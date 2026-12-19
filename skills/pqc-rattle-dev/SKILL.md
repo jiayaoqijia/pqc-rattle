@@ -24,7 +24,7 @@ rules leave you to find out.
    checks too, each with one thing wrong.
 5. **Add it** to `tools/test.sh`, `tests/hostile`, the tour in
    `skills/pqc-rattle/references/tour.rs`, the README's tables with the number of
-   checks, and `vectors/README.md`.
+   checks, `vectors/README.md`, and `tools/upstream.txt`.
 6. **Compare with the reference on random input** at least once, with thousands
    of cases, and write down what you ran.
 
