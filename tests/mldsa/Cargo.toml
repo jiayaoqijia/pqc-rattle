@@ -1,0 +1,12 @@
+[package]
+name = "mldsa-kat"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "mldsa-kat"
+path = "src/main.rs"
+
+[dependencies]
+katfile = { path = "../../crates/katfile" }
+mldsa = { path = "../../crates/mldsa" }
