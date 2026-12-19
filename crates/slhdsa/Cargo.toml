@@ -10,5 +10,6 @@ publish.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
+blake2 = { path = "../blake2" }
 sha2 = { path = "../sha2" }
 sha3 = { path = "../sha3" }

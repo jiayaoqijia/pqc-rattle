@@ -4,6 +4,7 @@ rattle_library(
     name = "slhdsa",
     deps = [
         "@rattle//library/std",
+        "//crates/blake2",
         "//crates/sha2",
         "//crates/sha3",
     ],

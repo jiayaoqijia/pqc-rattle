@@ -1,10 +1,14 @@
 // SLH-DSA (FIPS 205): key generation, signing and verification for the
-// twelve SHA2 and SHAKE parameter sets.
+// twelve SHA2 and SHAKE parameter sets, and for two sets with BLAKE2s that
+// Starknet accounts use and that are not in FIPS 205.
 //
 // Ported from the algorithms in FIPS 205. The one-pass tree hash that
 // builds a root and an authentication path together follows the public
 // SPHINCS+ reference implementation (https://github.com/sphincs/sphincsplus,
 // CC0 / public domain).
+//
+// The BLAKE2s sets follow src/slh-dsa and src/thirdParty/noble-post-quantum of
+// starknet.js (https://github.com/starknet-io/starknet.js, commit 03a27fb, MIT).
 //
 // There is no random bit generator here: the caller supplies the key
 // seeds, and the optional signing randomness.
@@ -12,6 +16,7 @@
 // Plain loops and fixed-size arrays only, so the file builds with both
 // rustc and the Rattle Rust dialect.
 
+use blake2::Blake2s;
 use sha2::Sha256;
 use sha2::Sha512;
 use sha3::Sponge;
@@ -25,6 +30,14 @@ const MAX_HEIGHT: usize = 14;
 // Winternitz parameter w = 16, so lg_w = 4 and len_2 = 3.
 const W: u32 = 16;
 
+// How the hash functions of a set are made.
+const SHA2: u32 = 0;
+const SHAKE: u32 = 1;
+// Like SHA2, with BLAKE2s-256 for SHA-256 and the address not compressed.
+const BLAKE2S: u32 = 2;
+// BLAKE2s-256 with a tag for each function and a 20-byte address.
+const TAGGED: u32 = 3;
+
 #[derive(Clone, Copy)]
 pub struct Params {
     pub n: usize,
@@ -34,33 +47,44 @@ pub struct Params {
     pub a: usize,
     pub k: usize,
     pub m: usize,
-    pub sha2: bool,
+    hash: u32,
 }
 
 pub const SLH_DSA_SHA2_128S: Params =
-    Params { n: 16, h: 63, d: 7, hp: 9, a: 12, k: 14, m: 30, sha2: true };
+    Params { n: 16, h: 63, d: 7, hp: 9, a: 12, k: 14, m: 30, hash: SHA2 };
 pub const SLH_DSA_SHAKE_128S: Params =
-    Params { n: 16, h: 63, d: 7, hp: 9, a: 12, k: 14, m: 30, sha2: false };
+    Params { n: 16, h: 63, d: 7, hp: 9, a: 12, k: 14, m: 30, hash: SHAKE };
 pub const SLH_DSA_SHA2_128F: Params =
-    Params { n: 16, h: 66, d: 22, hp: 3, a: 6, k: 33, m: 34, sha2: true };
+    Params { n: 16, h: 66, d: 22, hp: 3, a: 6, k: 33, m: 34, hash: SHA2 };
 pub const SLH_DSA_SHAKE_128F: Params =
-    Params { n: 16, h: 66, d: 22, hp: 3, a: 6, k: 33, m: 34, sha2: false };
+    Params { n: 16, h: 66, d: 22, hp: 3, a: 6, k: 33, m: 34, hash: SHAKE };
 pub const SLH_DSA_SHA2_192S: Params =
-    Params { n: 24, h: 63, d: 7, hp: 9, a: 14, k: 17, m: 39, sha2: true };
+    Params { n: 24, h: 63, d: 7, hp: 9, a: 14, k: 17, m: 39, hash: SHA2 };
 pub const SLH_DSA_SHAKE_192S: Params =
-    Params { n: 24, h: 63, d: 7, hp: 9, a: 14, k: 17, m: 39, sha2: false };
+    Params { n: 24, h: 63, d: 7, hp: 9, a: 14, k: 17, m: 39, hash: SHAKE };
 pub const SLH_DSA_SHA2_192F: Params =
-    Params { n: 24, h: 66, d: 22, hp: 3, a: 8, k: 33, m: 42, sha2: true };
+    Params { n: 24, h: 66, d: 22, hp: 3, a: 8, k: 33, m: 42, hash: SHA2 };
 pub const SLH_DSA_SHAKE_192F: Params =
-    Params { n: 24, h: 66, d: 22, hp: 3, a: 8, k: 33, m: 42, sha2: false };
+    Params { n: 24, h: 66, d: 22, hp: 3, a: 8, k: 33, m: 42, hash: SHAKE };
 pub const SLH_DSA_SHA2_256S: Params =
-    Params { n: 32, h: 64, d: 8, hp: 8, a: 14, k: 22, m: 47, sha2: true };
+    Params { n: 32, h: 64, d: 8, hp: 8, a: 14, k: 22, m: 47, hash: SHA2 };
 pub const SLH_DSA_SHAKE_256S: Params =
-    Params { n: 32, h: 64, d: 8, hp: 8, a: 14, k: 22, m: 47, sha2: false };
+    Params { n: 32, h: 64, d: 8, hp: 8, a: 14, k: 22, m: 47, hash: SHAKE };
 pub const SLH_DSA_SHA2_256F: Params =
-    Params { n: 32, h: 68, d: 17, hp: 4, a: 9, k: 35, m: 49, sha2: true };
+    Params { n: 32, h: 68, d: 17, hp: 4, a: 9, k: 35, m: 49, hash: SHA2 };
 pub const SLH_DSA_SHAKE_256F: Params =
-    Params { n: 32, h: 68, d: 17, hp: 4, a: 9, k: 35, m: 49, sha2: false };
+    Params { n: 32, h: 68, d: 17, hp: 4, a: 9, k: 35, m: 49, hash: SHAKE };
+
+/// SLH-DSA-BLAKE2s-128s, the `blake2s` accounts of starknet.js. Not in FIPS
+/// 205. They sign a transaction hash, as 32 big-endian bytes, under an empty
+/// context.
+pub const SLH_DSA_BLAKE2S_128S: Params =
+    Params { n: 16, h: 63, d: 7, hp: 9, a: 12, k: 14, m: 30, hash: BLAKE2S };
+/// SLH-BLAKE2s-128s, the `blake2s-tagged` accounts of starknet.js. Not in FIPS
+/// 205. They sign a transaction hash, as 32 big-endian bytes, under the context
+/// `STARKNET/ACCOUNT-SIGNATURE/v0`, without randomness.
+pub const SLH_DSA_BLAKE2S_TAGGED_128S: Params =
+    Params { n: 16, h: 63, d: 7, hp: 9, a: 12, k: 14, m: 30, hash: TAGGED };
 
 impl Params {
     /// Number of n-byte strings in a WOTS+ key or signature.
@@ -181,8 +205,55 @@ fn compress(adrs: &[u8; 32]) -> [u8; 22] {
     c
 }
 
+// The 20-byte address of the tagged sets, five little-endian words: the layer
+// and the type, the low and the high half of the tree, the key pair and the
+// chain, the hash. Where two values share a word the first is the low half,
+// and neither needs more than 16 bits.
+fn tagged_address(adrs: &[u8; 32]) -> [u8; 20] {
+    let from: [usize; 20] =
+        [3, 2, 19, 18, 15, 14, 13, 12, 11, 10, 9, 8, 23, 22, 27, 26, 31, 30, 29, 28];
+    let mut c = [0u8; 20];
+    let mut i = 0;
+    while i < 20 {
+        c[i] = adrs[from[i]];
+        i += 1;
+    }
+    c
+}
+
+// The hash of the tagged sets: BLAKE2s-256 of the length of the tag as a
+// little-endian word, the tag, then the input.
+fn tagged(tag: &[u8; 8]) -> Blake2s {
+    let mut x = Blake2s::new();
+    x.update(&[8, 0, 0, 0]);
+    x.update(tag);
+    x
+}
+
+// HMAC with BLAKE2s-256, for a key of up to 64 bytes. This is not the keyed
+// mode that BLAKE2s has itself.
+fn hmac_blake2s(key: &[u8], a: &[u8], b: &[u8]) -> [u8; 32] {
+    let mut ipad = [0x36u8; 64];
+    let mut opad = [0x5cu8; 64];
+    let mut i = 0;
+    while i < key.len() {
+        ipad[i] ^= key[i];
+        opad[i] ^= key[i];
+        i += 1;
+    }
+    let mut x = Blake2s::new();
+    x.update(&ipad);
+    x.update(a);
+    x.update(b);
+    let inner = x.finalize();
+    let mut y = Blake2s::new();
+    y.update(&opad);
+    y.update(&inner);
+    y.finalize()
+}
+
 // The seeds, with the hash states that have already absorbed PK.seed
-// (padded to a full block for SHA2).
+// (padded to a full block for SHA2 and BLAKE2s).
 #[derive(Clone, Copy)]
 struct State {
     p: Params,
@@ -191,6 +262,7 @@ struct State {
     s256: Sha256,
     s512: Sha512,
     shake: Sponge,
+    blake2s: Blake2s,
 }
 
 fn new_state(p: &Params, pk_seed: &[u8], sk_seed: &[u8]) -> State {
@@ -202,6 +274,7 @@ fn new_state(p: &Params, pk_seed: &[u8], sk_seed: &[u8]) -> State {
         s256: Sha256::new(),
         s512: Sha512::new(),
         shake: Sponge::shake256(),
+        blake2s: Blake2s::new(),
     };
     copy(&mut st.pk_seed[0..n], pk_seed);
     copy(&mut st.sk_seed[0..n], sk_seed);
@@ -211,6 +284,9 @@ fn new_state(p: &Params, pk_seed: &[u8], sk_seed: &[u8]) -> State {
     st.s512.update(&pk_seed[0..n]);
     st.s512.update(&zeros[0..128 - n]);
     st.shake.absorb(&pk_seed[0..n]);
+    st.blake2s.update(&pk_seed[0..n]);
+    st.blake2s.update(&zeros[0..64 - n]);
+    st.blake2s.flush();
     st
 }
 
@@ -218,11 +294,31 @@ fn new_state(p: &Params, pk_seed: &[u8], sk_seed: &[u8]) -> State {
 /// The SHA2 sets of categories 3 and 5 use SHA-512 for everything but F.
 fn thash(st: &State, adrs: &[u8; 32], m: &[u8], out: &mut [u8]) {
     let n = st.p.n;
-    if !st.p.sha2 {
+    if st.p.hash == SHAKE {
         let mut x = st.shake;
         x.absorb(adrs);
         x.absorb(m);
         x.squeeze(&mut out[0..n]);
+    } else if st.p.hash == BLAKE2S {
+        let mut x = st.blake2s;
+        x.update(adrs);
+        x.update(m);
+        let d = x.finalize();
+        copy(&mut out[0..n], &d[0..n]);
+    } else if st.p.hash == TAGGED {
+        let tag = if m.len() == n {
+            b"SLH-F/v0"
+        } else if m.len() == 2 * n {
+            b"SLH-H/v0"
+        } else {
+            b"SLH-T/v0"
+        };
+        let mut x = tagged(tag);
+        x.update(&st.pk_seed[0..n]);
+        x.update(&tagged_address(adrs));
+        x.update(m);
+        let d = x.finalize();
+        copy(&mut out[0..n], &d[0..n]);
     } else if n == 16 || m.len() == n {
         let mut x = st.s256;
         x.update(&compress(adrs));
@@ -241,11 +337,24 @@ fn thash(st: &State, adrs: &[u8; 32], m: &[u8], out: &mut [u8]) {
 /// PRF: derives a secret n-byte value for an address into `out[0..n]`.
 fn prf(st: &State, adrs: &[u8; 32], out: &mut [u8]) {
     let n = st.p.n;
-    if !st.p.sha2 {
+    if st.p.hash == SHAKE {
         let mut x = st.shake;
         x.absorb(adrs);
         x.absorb(&st.sk_seed[0..n]);
         x.squeeze(&mut out[0..n]);
+    } else if st.p.hash == BLAKE2S {
+        let mut x = st.blake2s;
+        x.update(adrs);
+        x.update(&st.sk_seed[0..n]);
+        let d = x.finalize();
+        copy(&mut out[0..n], &d[0..n]);
+    } else if st.p.hash == TAGGED {
+        let mut x = tagged(b"SLH-P/v0");
+        x.update(&st.pk_seed[0..n]);
+        x.update(&tagged_address(adrs));
+        x.update(&st.sk_seed[0..n]);
+        let d = x.finalize();
+        copy(&mut out[0..n], &d[0..n]);
     } else {
         let mut x = st.s256;
         x.update(&compress(adrs));
@@ -258,12 +367,22 @@ fn prf(st: &State, adrs: &[u8; 32], out: &mut [u8]) {
 /// PRF_msg: the randomizer R, into `out[0..n]`.
 fn prf_msg(p: &Params, sk_prf: &[u8], opt_rand: &[u8], m: &[u8], out: &mut [u8]) {
     let n = p.n;
-    if !p.sha2 {
+    if p.hash == SHAKE {
         let mut x = Sponge::shake256();
         x.absorb(sk_prf);
         x.absorb(opt_rand);
         x.absorb(m);
         x.squeeze(&mut out[0..n]);
+    } else if p.hash == BLAKE2S {
+        let d = hmac_blake2s(sk_prf, opt_rand, m);
+        copy(&mut out[0..n], &d[0..n]);
+    } else if p.hash == TAGGED {
+        let mut x = tagged(b"SLH-R/v0");
+        x.update(sk_prf);
+        x.update(opt_rand);
+        x.update(m);
+        let d = x.finalize();
+        copy(&mut out[0..n], &d[0..n]);
     } else if n == 16 {
         let parts: [&[u8]; 2] = [opt_rand, m];
         let d = sha2::hmac_sha256(sk_prf, &parts);
@@ -278,7 +397,7 @@ fn prf_msg(p: &Params, sk_prf: &[u8], opt_rand: &[u8], m: &[u8], out: &mut [u8])
 /// H_msg: the m-byte message digest, into `out[0..m]`.
 fn h_msg(p: &Params, r: &[u8], pk_seed: &[u8], pk_root: &[u8], m: &[u8], out: &mut [u8]) {
     let n = p.n;
-    if !p.sha2 {
+    if p.hash == SHAKE {
         let mut x = Sponge::shake256();
         x.absorb(r);
         x.absorb(pk_seed);
@@ -287,11 +406,35 @@ fn h_msg(p: &Params, r: &[u8], pk_seed: &[u8], pk_root: &[u8], m: &[u8], out: &m
         x.squeeze(&mut out[0..p.m]);
         return;
     }
+    if p.hash == TAGGED {
+        let mut x = tagged(b"SLH-D/v0");
+        x.update(r);
+        x.update(pk_seed);
+        x.update(pk_root);
+        x.update(m);
+        let d = x.finalize();
+        copy(&mut out[0..p.m], &d[0..p.m]);
+        return;
+    }
     // The MGF1 seed is R || PK.seed || Hash(R || PK.seed || PK.root || M).
     let mut seed = [0u8; 2 * MAX_N + 64];
     copy(&mut seed[0..n], r);
     copy(&mut seed[n..2 * n], pk_seed);
-    if n == 16 {
+    if p.hash == BLAKE2S {
+        let mut x = Blake2s::new();
+        x.update(r);
+        x.update(pk_seed);
+        x.update(pk_root);
+        x.update(m);
+        let d = x.finalize();
+        copy(&mut seed[2 * n..2 * n + 32], &d);
+        // One block of MGF1, the one with counter 0, is enough for m = 30.
+        let mut y = Blake2s::new();
+        y.update(&seed[0..2 * n + 32]);
+        y.update(&[0, 0, 0, 0]);
+        let d = y.finalize();
+        copy(&mut out[0..p.m], &d[0..p.m]);
+    } else if n == 16 {
         let mut x = Sha256::new();
         x.update(r);
         x.update(pk_seed);
