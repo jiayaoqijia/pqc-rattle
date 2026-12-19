@@ -136,6 +136,9 @@ fn kems(r: &mut Report, x: &mut Random, rounds: usize) {
             let bad = x.damage(&dk, i);
             r.call("mlkem check_dk", || mlkem::check_dk(&p, &bad));
         }
+        let (pk, sk) = mlkem::kyber::keygen(&p, &x.array(), &x.array());
+        let (ct, _) = mlkem::kyber::encaps(&p, &pk, &m).expect("good key");
+        kem(r, x, rounds, "kyber", [&pk, &sk, &ct], |k| mlkem::kyber::encaps(&p, k, &m).is_some(), |k, c| mlkem::kyber::decaps(&p, k, c).is_some());
     }
     let records = load("ntruprime");
     for (set, p) in [
@@ -155,6 +158,12 @@ fn kems(r: &mut Report, x: &mut Random, rounds: usize) {
         let [pk, sk, ct] = first(&records, set);
         let rand = x.bytes(p.encaps_rand_len());
         kem(r, x, rounds, set, [&pk, &sk, &ct], |k| ntruprime::encaps(&p, k, &rand).is_some(), |k, c| ntruprime::decaps(&p, k, c).is_some());
+    }
+    {
+        use ntruprime::sntrup4591761::{decaps, encaps, RAND_LEN};
+        let [pk, sk, ct] = first(&load("sntrup4591761"), "sntrup4591761");
+        let rand = x.bytes(RAND_LEN);
+        kem(r, x, rounds, "sntrup4591761", [&pk, &sk, &ct], |k| encaps(k, &rand).is_some(), |k, c| decaps(k, c).is_some());
     }
     let records = load("ntru");
     for (set, p) in [
@@ -187,6 +196,71 @@ fn kems(r: &mut Report, x: &mut Random, rounds: usize) {
         let (m, salt) = (x.bytes(p.k_len()), x.bytes(16));
         kem(r, x, rounds, set, [&pk, &sk, &ct], |k| hqc::encaps(&p, k, &m, &salt).is_some(), |k, c| hqc::decaps(&p, k, c).is_some());
     }
+}
+
+/// The shares that both sides send, and the KEM's secret key.
+fn hybrids(r: &mut Report, x: &mut Random, rounds: usize) {
+    let [old_pk, old_sk, _] = first(&load("ntruprime"), "sntrup761");
+    let (d, z) = (x.array(), x.array());
+    let (pk768, sk768) = mlkem::keygen(&mlkem::MLKEM768, &d, &z);
+    let (pk1024, sk1024) = mlkem::keygen(&mlkem::MLKEM1024, &d, &z);
+    for (name, p, pk, sk) in [
+        ("X25519MLKEM768", hybrid::X25519MLKEM768, &pk768, &sk768),
+        ("X25519MLKEM1024", hybrid::X25519MLKEM1024, &pk1024, &sk1024),
+        ("mlkem768x25519-sha256", hybrid::MLKEM768X25519_SHA256, &pk768, &sk768),
+        ("sntrup761x25519-sha512", hybrid::SNTRUP761X25519_SHA512, &old_pk, &old_sk),
+    ] {
+        let (secret, rand) = (x.array(), x.bytes(p.respond_rand_len()));
+        let client = hybrid::client_share(&p, pk, &secret).expect("good key");
+        let (server, _) = hybrid::respond(&p, &client, &rand).expect("good share");
+        kem(r, x, rounds, name, [&client, sk, &server], |c| hybrid::respond(&p, c, &rand).is_some(), |k, s| hybrid::finish(&p, k, &secret, s).is_some());
+        r.exact(&format!("{name} randomness"), &rand, |v| hybrid::respond(&p, &client, v).is_some());
+        r.exact(&format!("{name} KEM key"), pk, |k| hybrid::client_share(&p, k, &secret).is_some());
+    }
+    let (sk, rand) = (x.array(), x.bytes(64));
+    let pk = hybrid::xwing::public_key(&sk);
+    let (ct, _) = hybrid::xwing::encaps(&pk, &rand).expect("good key");
+    r.exact("xwing public key", &pk, |k| hybrid::xwing::encaps(k, &rand).is_some());
+    r.exact("xwing randomness", &rand, |v| hybrid::xwing::encaps(&pk, v).is_some());
+    r.exact("xwing ciphertext", &ct, |c| hybrid::xwing::decaps(&sk, c).is_some());
+    for i in 0..rounds {
+        let bad = x.damage(&pk, i);
+        r.call("xwing encaps, bad public key", || hybrid::xwing::encaps(&bad, &rand));
+        let bad = x.damage(&ct, i);
+        r.call("xwing decaps, bad ciphertext", || hybrid::xwing::decaps(&sk, &bad));
+    }
+}
+
+type Verify = fn(&[u8], &[u8], &[u8]) -> bool;
+
+fn lean_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
+    for v in load("lean") {
+        let (name, verify) = if v.is("op", "sphincs") { ("leansphincs", lean::sphincs::verify as Verify) } else { ("leanxmss", lean::xmss::verify as Verify) };
+        let (pk, msg, sig) = (v.hex("pk"), v.hex("msg"), v.hex("sig"));
+        r.exact(&format!("{name} public key"), &pk, |k| verify(k, &msg, &sig));
+        r.exact(&format!("{name} message"), &msg, |m| verify(&pk, m, &sig));
+        r.exact(&format!("{name} signature"), &sig, |s| verify(&pk, &msg, s));
+        for i in 0..rounds {
+            let bad = x.damage(&pk, i);
+            r.call(&format!("{name} verify, bad public key"), || verify(&bad, &msg, &sig));
+            let bad = x.damage(&sig, i);
+            r.call(&format!("{name} verify, bad signature"), || verify(&pk, &msg, &bad));
+        }
+    }
+    let seed = x.bytes(32);
+    for (first, last) in [(1, 0), (0, u32::MAX), (u32::MAX, 0), (0, 1 << 24)] {
+        r.call("leanxmss keygen, bad range", || lean::xmss::keygen(&seed, first, last).is_none());
+    }
+    let key = lean::xmss::keygen(&seed, 5, 6).expect("a good range");
+    for leaf in [0, 4, 5, 6, 7, u32::MAX] {
+        r.call("leanxmss sign, any leaf", || lean::xmss::sign(&key, leaf, &[7; 40]));
+        r.call("leanxmss sign, short message", || lean::xmss::sign(&key, leaf, &[7; 39]));
+    }
+    r.call("leanxmss leaf of nothing", || lean::xmss::leaf_of(&[]));
+    for kept in [0, 9, 11, 24, usize::MAX] {
+        r.call("leansphincs keygen, bad size", || lean::sphincs::keygen(&seed, kept).is_none());
+    }
+    r.call("leansphincs keygen, short seed", || lean::sphincs::keygen(&seed[1..], lean::sphincs::STANDARD).is_none());
 }
 
 fn lattice_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
@@ -354,8 +428,10 @@ fn main() {
     let mut x = Random(number(2).unwrap_or(1) | 1 << 63);
     let mut r = Report::default();
     kems(&mut r, &mut x, rounds as usize);
+    hybrids(&mut r, &mut x, rounds as usize);
     lattice_signatures(&mut r, &mut x, rounds as usize);
     hash_signatures(&mut r, &mut x, rounds as usize);
+    lean_signatures(&mut r, &mut x, rounds as usize);
     for (what, times) in &r.panics {
         println!("{times} x {what}");
     }
