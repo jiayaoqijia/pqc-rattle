@@ -1,4 +1,4 @@
-# Converted by tools/acvp_to_kat.py from the NIST ACVP-Server vectors.
+# Converted by tools/acvp_mlkem.py from the NIST ACVP-Server vectors.
 
 op = keygen
 set = ML-KEM-512

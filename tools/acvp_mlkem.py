@@ -46,5 +46,5 @@ if __name__ == "__main__":
     root, dest = sys.argv[1:3]
     records = mlkem(root)
     with open(dest, "w") as f:
-        f.write("# Converted by tools/acvp_to_kat.py from the NIST ACVP-Server vectors.\n\n")
+        f.write("# Converted by tools/acvp_mlkem.py from the NIST ACVP-Server vectors.\n\n")
         f.write("\n".join(records))
