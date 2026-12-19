@@ -1,6 +1,6 @@
 # Third-party sources
 
-The code and documents here are under the GNU Lesser General Public License,
+The code and documents here are under the GNU General Public License,
 version 3 (see [LICENSE](LICENSE)). This file lists what they derive from, and
 whose terms still hold for those parts. The test vectors are not under it, but
 under the terms of their sources.

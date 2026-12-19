@@ -12,7 +12,7 @@
   <a href="#formal-verification"><img src="https://img.shields.io/badge/memory_safety-proved-brightgreen.svg" alt="Memory safety: proved"></a>
   <a href="#testing"><img src="https://img.shields.io/badge/known--answer_checks-17%2C665_passed-brightgreen.svg" alt="Known-answer checks: 17,665 passed"></a>
   <a href="#security"><img src="https://img.shields.io/badge/status-research%2C_unaudited-orange.svg" alt="Status: research, unaudited"></a>
-  <a href="#licence"><img src="https://img.shields.io/badge/license-LGPL--3.0-blue.svg" alt="License: LGPL-3.0"></a>
+  <a href="#licence"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License: GPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -142,6 +142,18 @@ sequenceDiagram
 | **XMSS, XMSS^MT** | all 21 and all 56 | RFC 8391, SP 800-208[^sp800208] | [`xmss`](crates/xmss) | 752 |
 | Falcon | 512, 1024 | round 3, not FN-DSA[^falcon] | [`falcon`](crates/falcon) | 3,000 |
 | UOV | Ip, Is, III, V | round 3 reference code[^uov] | [`uov`](crates/uov) | 800 |
+
+Most of the signature schemes here rest on nothing but a hash function.
+They start from a key that can sign once, and build up from there:
+
+```mermaid
+flowchart LR
+  hash["<b>Hash function</b><br/>SHA-2, SHA-3,<br/>Keccak, BLAKE"]
+  once["<b>One-time keys</b><br/>Winternitz,<br/>WOTS+C, Lamport"]
+  tree["<b>Trees of them,<br/>with a counter</b><br/>LMS, HSS, XMSS,<br/>leanXMSS, SHRINCS"]
+  few["<b>Trees over few-time<br/>keys, no counter</b><br/>SLH-DSA, Bonsai,<br/>leanSPHINCS"]
+  hash --> once --> tree --> few
+```
 
 ### Signatures from blockchains
 
@@ -332,8 +344,63 @@ generator can't give a false proof, since AnTT would refuse it.
 | Always ends | Not shown |
 | Constant time | Not shown; see [Security](#security) |
 
+For each scheme:
+
+| Scheme | Memory safety | Results compared with | Timing, in the source | Caveats |
+|---|---|---|---|---|
+| ML-KEM | Proved | NIST's ACVP files, Wycheproof[^wycheproof] | Fixed | |
+| ML-DSA | Proved | NIST's ACVP files, Wycheproof | Retries | |
+| SLH-DSA | Proved | NIST's ACVP files | Fixed | |
+| SLH-DSA with BLAKE2s | Proved | starknet.js | Fixed | Draft |
+| LMS, HSS | Proved | NIST's ACVP files, RFC 8554, RFC 9858 | Fixed | State |
+| XMSS, XMSS^MT | Proved | The reference code | Fixed | State |
+| X25519 | Proved | RFC 7748, Wycheproof | Fixed | Not post-quantum |
+| Hybrids | Proved | OpenSSL, OpenSSH, Zakura's handshakes, X-Wing's draft | Fixed | |
+| HQC | Proved | Known answers of the submission | Retries | Draft |
+| FrodoKEM | Proved | Known answers of the submission | Fixed | |
+| NTRU | Proved | Known answers of the submission | Fixed | |
+| NTRU Prime | Proved | Known answers of the submission | Fixed | |
+| sntrup4591761 | Proved | Decred's test data | Fixed | Old, Open refusal |
+| Kyber | Proved | Known answers of the submission | Fixed | Old |
+| Falcon | Proved | Known answers of the submission | **Varies** | Draft |
+| UOV | Proved | The reference code | Retries | Draft |
+| leanSPHINCS | Proved | The Ethereum Foundation's Python code | Fixed | Draft, Limit |
+| leanXMSS | Proved | The Ethereum Foundation's Python code | Fixed | Draft, State |
+| SHRINCS | Proved | The draft BIP's Python code | Fixed | Draft, State, Limit |
+| Bonsai | Proved | The reference code | Retries | Draft, Limit |
+| Raccoon-G-44 | Proved | libdogecoin | Retries | Draft |
+| Winternitz | Proved | Test data of solana-winternitz | Fixed | Once |
+| WOTS+C | Proved | The code of Kaspa's pull request | Fixed | Draft, Once |
+| Lamport | Proved | One published example, the rest made here | Fixed | Draft, Once |
+
+**Memory safety** is proved for the test program of the scheme, as Rattle
+compiles it. Your own program gets its own proof, and a build by `cargo` gets
+none. **Results** are tested and not proved.
+
+**Timing** is what we found by reading the source. No proof or test covers it,
+and a compiler may add branches that the source doesn't have:
+
+- *Fixed*: no branch, table index or division depends on a secret.
+- *Retries*: the same, except that the scheme starts over until some condition
+  holds, as its specification says. How often can depend on secret values.
+- *Varies*: the time of key generation depends on the key. Signing is *Retries*.
+
+The other caveats:
+
+- *Draft*: the format may still change, or the final standard differs.
+- *Old*: replaced by a newer scheme, and here for what still uses it.
+- *State*: the signer keeps a counter or an index. Using one twice breaks the
+  key.
+- *Once*: a key signs one message. A second one breaks it.
+- *Limit*: a key allows fewer signatures than one of SLH-DSA.
+- *Open refusal*: decapsulation returns `None` for a damaged ciphertext, where
+  the others return a secret that is useless to the attacker.
+
 Formal verification is never absolute. [SOUNDNESS.md](SOUNDNESS.md) lists what
-is proved, what is assumed and what is known to be missing.
+is proved, what is assumed and what is known to be missing. The caveats in
+Rattle's own
+[threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md)
+apply here too.
 
 ## Security
 
@@ -346,10 +413,10 @@ This code has had no independent audit. The known weaknesses are:
   for division instructions, and found none on a secret outside Falcon's key
   generation.
 - **Known variable time**: Falcon key generation, whose integers have a
-  length that depends on the key; the sampling of HQC's secret vectors, whose
-  rejections its format fixes; UOV signing, which tries again until a linear
-  system has a solution; and Bonsai signing, which searches for a randomizer.
-  The formats of the last two require that.
+  length that depends on the key. ML-DSA, Falcon, UOV, Bonsai and Raccoon-G
+  signing, and the sampling of HQC's secret vectors, start over until a
+  condition holds, as their specifications say. The table
+  [above](#formal-verification) has every scheme.
 - **No secret is wiped** from memory after use.
 - **Some keys must not be used twice.** Winternitz, WOTS+C and Lamport keys
   sign once. LMS, HSS, XMSS, XMSS^MT, leanXMSS and SHRINCS have a counter or
@@ -369,16 +436,9 @@ Please report vulnerabilities in private, as [SECURITY.md](SECURITY.md) says.
 
 ## Testing
 
-| Compared with | Schemes |
-|---|---|
-| NIST's ACVP files | ML-KEM, ML-DSA, SLH-DSA, LMS |
-| Wycheproof[^wycheproof] | ML-KEM, ML-DSA, X25519 |
-| RFC test cases | LMS, HSS, X25519 |
-| Known-answer files of NIST submissions | Falcon, FrodoKEM, NTRU, NTRU Prime, HQC, Kyber |
-| The official or reference code of the scheme | XMSS, XMSS^MT, UOV, leanSPHINCS, leanXMSS, SHRINCS, Bonsai, WOTS+C, Winternitz, Raccoon-G, the BLAKE2s sets of SLH-DSA, sntrup4591761 |
-| OpenSSL, a real OpenSSH server, handshakes recorded by Zakura, and X-Wing's draft | Hybrids |
-| One published example, the rest made here from the description | Lamport |
-
+The table under [Formal verification](#formal-verification) says what the
+results of each scheme are compared with, and the tables of
+[Schemes](#schemes) count the checks.
 [vectors/README.md](vectors/README.md) says where each file comes from and what
 it leaves out. It also lists larger comparisons that were run once, such as
 150,000 with OpenSSL.
@@ -463,15 +523,25 @@ This needs x86-64 Linux and [Bazel](https://bazel.build) 9.3.1.
 2. Build its compiler, as
    [its README](https://github.com/anthropics/rattle/blob/main/rattle/README.md#bootstrapping)
    says. This takes hours.
-3. Build and prove everything here, then run a test:
+3. Build and prove everything here:
 
    ```sh
    bazel build //crates/... //tests/...
-   bazel-bin/tests/mlkem/mlkem_kat vectors/mlkem.txt
    ```
 
-The first build also checks the proofs of Rattle's standard library, and took
-16 minutes on 8 cores. Later ones take seconds to a few minutes.
+   It should end with `INFO: Build completed successfully` and exit status 0.
+   Anything else means that a proof is missing.
+4. Run a test, in the program that was proved:
+
+   ```console
+   $ bazel-bin/tests/mlkem/mlkem_kat vectors/mlkem.txt
+   mlkem: 390 passed, 0 failed
+   ```
+
+We used a virtual machine with 8 cores of a 2.2 GHz Xeon and 32 GB of memory,
+and allowed Bazel 26 GB (`--local_resources=memory=26000`). The first build
+also checks the proofs of Rattle's standard library, and took 16 minutes.
+Later ones take seconds to a few minutes.
 
 ## Have a question?
 
@@ -486,11 +556,9 @@ contracts that prove a scheme correct, starting with the hash functions.
 
 ## Licence
 
-[GNU Lesser General Public License, version 3](LICENSE), which adds permissions
-to the [GPL](licenses/GPL-3.0.txt). Changes to these crates stay under it. A
-program under another licence may use them, but whoever gets that program must
-be able to build it again with a changed version of the crates. Rust links them
-in statically, so see section 4 of the licence for what that takes.
+[GNU General Public License, version 3](LICENSE). If you pass on a program that
+contains these crates, you have to pass on its whole source code too, under the
+same licence. That doesn't apply to programs that you only run yourself.
 
 Some crates follow code under the MIT, ISC or Apache 2.0 licence, as their
 `Cargo.toml` says, and the test vectors have terms of their own. Those terms

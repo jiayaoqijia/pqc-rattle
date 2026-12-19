@@ -66,5 +66,5 @@ to it.
 - A bug fix comes with a test that fails without it.
 
 By contributing, you agree that your work is under the
-[GNU Lesser General Public License, version 3](LICENSE), like the rest. Only
+[GNU General Public License, version 3](LICENSE), like the rest. Only
 follow code whose licence allows that: CC0, MIT, ISC, BSD and Apache 2.0 do.

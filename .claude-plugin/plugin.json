@@ -5,6 +5,6 @@
   "author": { "name": "jiayaoqijia", "url": "https://github.com/jiayaoqijia" },
   "homepage": "https://github.com/jiayaoqijia/pqc-rattle",
   "repository": "https://github.com/jiayaoqijia/pqc-rattle",
-  "license": "LGPL-3.0-only",
+  "license": "GPL-3.0-only",
   "keywords": ["post-quantum", "cryptography", "rattle", "rust"]
 }
