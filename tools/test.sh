@@ -7,7 +7,8 @@ cargo build --release --locked
 bin=${CARGO_TARGET_DIR:-target}/release
 "$bin/hashes" vectors/hashes.txt
 for t in mlkem mldsa slhdsa lms xmss falcon frodo ntru ntruprime hqc \
-    x25519 hybrid lean blake2 bonsai shrincs wotsc lamport winternitz; do
+    x25519 hybrid lean blake2 bonsai shrincs wotsc lamport winternitz uov \
+    raccoong; do
     "$bin/$t-kat" "vectors/$t.txt"
 done
 "$bin/mlkem-kat" vectors/mlkem_wycheproof.txt

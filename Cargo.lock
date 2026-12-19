@@ -97,8 +97,10 @@ dependencies = [
  "mlkem",
  "ntru",
  "ntruprime",
+ "raccoong",
  "shrincs",
  "slhdsa",
+ "uov",
  "winternitz",
  "wotsc",
  "xmss",
@@ -270,6 +272,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "raccoong"
+version = "0.1.0"
+dependencies = [
+ "falcon",
+ "nistrng",
+ "sha2",
+ "sha3",
+]
+
+[[package]]
+name = "raccoong-kat"
+version = "0.1.0"
+dependencies = [
+ "katfile",
+ "raccoong",
+ "sha3",
+]
+
+[[package]]
 name = "sha2"
 version = "0.1.0"
 
@@ -313,6 +334,24 @@ dependencies = [
 [[package]]
 name = "sort"
 version = "0.1.0"
+
+[[package]]
+name = "uov"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "sha3",
+]
+
+[[package]]
+name = "uov-kat"
+version = "0.1.0"
+dependencies = [
+ "katfile",
+ "nistrng",
+ "sha3",
+ "uov",
+]
 
 [[package]]
 name = "winternitz"

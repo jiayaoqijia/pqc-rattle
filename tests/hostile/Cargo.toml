@@ -24,8 +24,10 @@ mldsa = { path = "../../crates/mldsa" }
 mlkem = { path = "../../crates/mlkem" }
 ntru = { path = "../../crates/ntru" }
 ntruprime = { path = "../../crates/ntruprime" }
+raccoong = { path = "../../crates/raccoong" }
 shrincs = { path = "../../crates/shrincs" }
 slhdsa = { path = "../../crates/slhdsa" }
+uov = { path = "../../crates/uov" }
 winternitz = { path = "../../crates/winternitz" }
 wotsc = { path = "../../crates/wotsc" }
 xmss = { path = "../../crates/xmss" }

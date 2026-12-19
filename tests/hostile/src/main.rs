@@ -535,6 +535,44 @@ fn chain_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
     }
 }
 
+/// UOV and Raccoon-G, which are in no standard yet.
+fn other_signatures(r: &mut Report, x: &mut Random, rounds: usize) {
+    let msg = x.bytes(50);
+    let (seed, salt) = (x.bytes(uov::SEED_LEN), x.bytes(uov::SALT_LEN));
+    for (name, p) in [("uov-Ip", uov::UOV_IP), ("uov-Is", uov::UOV_IS), ("uov-III", uov::UOV_III), ("uov-V", uov::UOV_V)] {
+        let (pk, sk) = uov::keygen(&p, &seed).expect("right length");
+        let expanded = uov::expand_pk(&p, &pk).expect("right length");
+        let sig = uov::sign(&p, &sk, &msg, &salt).expect("right lengths");
+        signature(r, x, rounds.min(8), name, [&pk, &sig], |k, s| uov::verify(&p, k, &msg, s));
+        signature(r, x, rounds, &format!("{name} expanded"), [&expanded, &sig], |k, s| uov::verify(&p, k, &msg, s));
+        r.exact(&format!("{name} secret key"), &sk, |k| uov::sign(&p, k, &msg, &salt).is_some());
+        r.exact(&format!("{name} salt"), &salt, |s| uov::sign(&p, &sk, &msg, s).is_some());
+        for i in 0..rounds.min(8) {
+            // All zeros would make every linear system singular.
+            let bad = x.damage(&sk, [0, 3, 4, 5, 6, 7][i % 6]);
+            r.call(&format!("{name} sign, bad secret key"), || uov::sign(&p, &bad, &msg, &salt));
+        }
+        r.call(&format!("{name} sign, zero key"), || uov::sign(&p, &vec![0; p.sk_len()], &msg, &salt));
+    }
+
+    let (seed, random, code) = (x.bytes(raccoong::SEED_LEN), x.bytes(raccoong::RANDOM_LEN), x.bytes(raccoong::CHAIN_CODE_LEN));
+    let (pk, sk) = raccoong::keygen(&seed).expect("right length");
+    let sig = raccoong::sign(&sk, &msg, &random).expect("good key");
+    signature(r, x, rounds, "raccoong", [&pk, &sig], |k, s| raccoong::verify(k, &msg, s));
+    r.exact("raccoong secret key", &sk, |k| raccoong::sign(k, &msg, &random).is_some());
+    r.exact("raccoong randomness", &random, |v| raccoong::sign(&sk, &msg, v).is_some());
+    r.exact("raccoong seed", &seed, |v| raccoong::keygen(v).is_some());
+    r.exact("raccoong chain code", &code, |c| raccoong::derive(&sk, c, 1).is_some());
+    r.call("raccoong public child, hardened", || assert!(raccoong::derive_pk(&pk, &code, 1 << 31).is_none()));
+    for i in 0..rounds {
+        let bad = x.damage(&sk, i);
+        r.call("raccoong sign, bad secret key", || raccoong::sign(&bad, &msg, &random));
+        r.call("raccoong child, bad secret key", || raccoong::derive(&bad, &code, x.next() as u32));
+        let bad = x.damage(&pk, i);
+        r.call("raccoong public child, bad key", || raccoong::derive_pk(&bad, &code, x.next() as u32));
+    }
+}
+
 fn main() {
     let number = |at| std::env::args().nth(at).map(|a| a.parse::<u64>().expect("a number"));
     let Some(rounds) = number(1) else {
@@ -554,6 +592,7 @@ fn main() {
     hash_signatures(&mut r, &mut x, rounds as usize);
     lean_signatures(&mut r, &mut x, rounds as usize);
     chain_signatures(&mut r, &mut x, rounds as usize);
+    other_signatures(&mut r, &mut x, rounds as usize);
     for (what, times) in &r.panics {
         println!("{times} x {what}");
     }
