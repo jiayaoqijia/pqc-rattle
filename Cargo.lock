@@ -7,6 +7,37 @@ name = "aes"
 version = "0.1.0"
 
 [[package]]
+name = "blake2"
+version = "0.1.0"
+
+[[package]]
+name = "blake2-kat"
+version = "0.1.0"
+dependencies = [
+ "blake2",
+ "katfile",
+]
+
+[[package]]
+name = "blake3"
+version = "0.1.0"
+
+[[package]]
+name = "bonsai"
+version = "0.1.0"
+dependencies = [
+ "blake2",
+]
+
+[[package]]
+name = "bonsai-kat"
+version = "0.1.0"
+dependencies = [
+ "bonsai",
+ "katfile",
+]
+
+[[package]]
 name = "falcon"
 version = "0.1.0"
 dependencies = [
@@ -242,9 +273,26 @@ name = "sha3"
 version = "0.1.0"
 
 [[package]]
+name = "shrincs"
+version = "0.1.0"
+dependencies = [
+ "sha2",
+ "slhdsa",
+]
+
+[[package]]
+name = "shrincs-kat"
+version = "0.1.0"
+dependencies = [
+ "katfile",
+ "shrincs",
+]
+
+[[package]]
 name = "slhdsa"
 version = "0.1.0"
 dependencies = [
+ "blake2",
  "sha2",
  "sha3",
 ]
@@ -274,6 +322,22 @@ version = "0.1.0"
 dependencies = [
  "katfile",
  "winternitz",
+]
+
+[[package]]
+name = "wotsc"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+]
+
+[[package]]
+name = "wotsc-kat"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "katfile",
+ "wotsc",
 ]
 
 [[package]]

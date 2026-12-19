@@ -54,7 +54,7 @@ pub const BALANCED: u8 = 1;
 pub const MAX_BALANCED_DEPTH: usize = 32;
 
 // The stateless component.
-const SLH: Params = Params { n: 16, h: 45, d: 5, hp: 9, a: 13, k: 10, m: 24, sha2: true };
+const SLH: Params = slhdsa::sha2_128(45, 5, 13, 10, 24);
 
 // FXMSS_HEIGHT, the height of the root of every stateful tree. Heights count
 // down from it, so a leaf at depth d has height 255 - d. The first byte of a
