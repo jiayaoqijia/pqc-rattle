@@ -1,4 +1,4 @@
-// Known-answer tests for ML-KEM against the NIST ACVP vectors.
+// Known-answer tests for ML-KEM against the vectors of NIST ACVP and Wycheproof.
 
 use katfile::Tally;
 
@@ -10,6 +10,15 @@ fn to32(v: &[u8]) -> [u8; 32] {
         i += 1;
     }
     out
+}
+
+/// The record's secret key, which it may give as a seed.
+fn secret_key(p: &mlkem::Params, r: &katfile::Record) -> Vec<u8> {
+    if r.has("d") {
+        mlkem::keygen(p, &to32(&r.hex("d")), &to32(&r.hex("z"))).1
+    } else {
+        r.hex("dk")
+    }
 }
 
 fn main() {
@@ -42,10 +51,15 @@ fn main() {
                 None => t.check("encaps refused", tc, false),
             }
         } else if r.is("op", "decapsulation") {
-            match mlkem::decaps(&p, &r.hex("dk"), &r.hex("c")) {
+            match mlkem::decaps(&p, &secret_key(&p, r), &r.hex("c")) {
                 Some(k) => t.check("decaps k", tc, katfile::equal(&k, &r.hex("k"))),
                 None => t.check("decaps refused", tc, false),
             }
+        } else if r.is("op", "encapsulationRefuse") {
+            let m = to32(&r.hex("m"));
+            t.check("encaps refuse", tc, mlkem::encaps(&p, &r.hex("ek"), &m).is_none());
+        } else if r.is("op", "decapsulationRefuse") {
+            t.check("decaps refuse", tc, mlkem::decaps(&p, &secret_key(&p, r), &r.hex("c")).is_none());
         } else if r.is("op", "encapsulationKeyCheck") {
             t.check("ek check", tc, mlkem::check_ek(&p, &r.hex("ek")) == (r.num("pass") == 1));
         } else if r.is("op", "decapsulationKeyCheck") {

@@ -353,6 +353,19 @@ fn unpack_signed(bytes: &[u8], top: u32, bits: usize) -> Poly {
     f
 }
 
+/// Whether all 256 values stand for coefficients from -eta to eta. Takes the
+/// same time for all of them, since they are secret.
+fn eta_in_range(p: &Params, bytes: &[u8]) -> bool {
+    let f = unpack(bytes, p.eta_bits());
+    let mut over = 0;
+    let mut i = 0;
+    while i < N {
+        over |= (2 * p.eta).wrapping_sub(f[i]) >> 31;
+        i += 1;
+    }
+    over == 0
+}
+
 /// Algorithm 30, RejNTTPoly on rho || s || r.
 fn rej_ntt_poly(rho: &[u8], s: u8, r: u8) -> Poly {
     let mut xof = Sponge::shake128();
@@ -576,7 +589,8 @@ fn mu_of(tr: &[u8], parts: &[&[u8]]) -> [u8; 64] {
     out
 }
 
-/// Algorithm 7 from a given mu. Returns None if sk has the wrong length.
+/// Algorithm 7 from a given mu. Returns None if sk has the wrong length, or
+/// if a coefficient of s1 or s2 is out of range.
 pub fn sign_mu(p: &Params, sk: &[u8], mu: &[u8; 64], rnd: &[u8; 32]) -> Option<Vec<u8>> {
     if sk.len() != p.sk_len() {
         return None;
@@ -590,6 +604,9 @@ pub fn sign_mu(p: &Params, sk: &[u8], mu: &[u8; 64], rnd: &[u8; 32]) -> Option<V
     let mut t0 = [zero(); KMAX];
     let mut i = 0;
     while i < p.l {
+        if !eta_in_range(p, &sk[at..at + eb]) {
+            return None;
+        }
         s1[i] = unpack_signed(&sk[at..at + eb], p.eta, p.eta_bits());
         ntt(&mut s1[i]);
         at += eb;
@@ -597,6 +614,9 @@ pub fn sign_mu(p: &Params, sk: &[u8], mu: &[u8; 64], rnd: &[u8; 32]) -> Option<V
     }
     i = 0;
     while i < p.k {
+        if !eta_in_range(p, &sk[at..at + eb]) {
+            return None;
+        }
         s2[i] = unpack_signed(&sk[at..at + eb], p.eta, p.eta_bits());
         ntt(&mut s2[i]);
         at += eb;

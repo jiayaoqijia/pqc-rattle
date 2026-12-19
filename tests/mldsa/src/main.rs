@@ -1,4 +1,4 @@
-// Known-answer tests for ML-DSA against the NIST ACVP vectors.
+// Known-answer tests for ML-DSA against the vectors of NIST ACVP and Wycheproof.
 
 use katfile::Record;
 use katfile::Tally;
@@ -24,7 +24,7 @@ fn to64(v: &[u8]) -> [u8; 64] {
 }
 
 fn sign(p: &mldsa::Params, r: &Record) -> Option<Vec<u8>> {
-    let sk = r.hex("sk");
+    let sk = if r.has("seed") { mldsa::keygen(p, &to32(&r.hex("seed"))).1 } else { r.hex("sk") };
     let rnd = to32(&r.hex("rnd"));
     if r.is("mode", "mu") {
         mldsa::sign_mu(p, &sk, &to64(&r.hex("mu")), &rnd)
@@ -74,10 +74,16 @@ fn main() {
             t.check("keygen pk", tc, katfile::equal(&pk, &r.hex("pk")));
             t.check("keygen sk", tc, katfile::equal(&sk, &r.hex("sk")));
         } else if r.is("op", "siggen") {
+            if r.has("seed") {
+                let (pk, _) = mldsa::keygen(&p, &to32(&r.hex("seed")));
+                t.check("siggen pk", tc, katfile::equal(&pk, &r.hex("pk")));
+            }
             match sign(&p, r) {
                 Some(sig) => t.check("siggen", tc, katfile::equal(&sig, &r.hex("sig"))),
                 None => t.check("siggen refused", tc, false),
             }
+        } else if r.is("op", "sigrefuse") {
+            t.check("sigrefuse", tc, sign(&p, r).is_none());
         } else if r.is("op", "sigver") {
             t.check("sigver", tc, verify(&p, r) == (r.num("pass") == 1));
         } else {
