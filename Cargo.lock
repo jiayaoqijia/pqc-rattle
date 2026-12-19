@@ -111,6 +111,22 @@ name = "katfile"
 version = "0.1.0"
 
 [[package]]
+name = "lamport"
+version = "0.1.0"
+dependencies = [
+ "sha2",
+]
+
+[[package]]
+name = "lamport-kat"
+version = "0.1.0"
+dependencies = [
+ "katfile",
+ "lamport",
+ "sha2",
+]
+
+[[package]]
 name = "lean"
 version = "0.1.0"
 dependencies = [

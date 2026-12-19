@@ -1,0 +1,16 @@
+[package]
+name = "lamport-kat"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "lamport-kat"
+path = "src/main.rs"
+
+[dependencies]
+katfile = { path = "../../crates/katfile" }
+lamport = { path = "../../crates/lamport" }
+sha2 = { path = "../../crates/sha2" }

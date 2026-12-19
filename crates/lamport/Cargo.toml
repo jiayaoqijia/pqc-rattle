@@ -1,0 +1,13 @@
+[package]
+name = "lamport"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+sha2 = { path = "../sha2" }
