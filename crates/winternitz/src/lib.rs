@@ -9,7 +9,7 @@
 //   sig = salt || one element per chain    1177 bytes
 //
 // The signer tries salts until the digits of the message hash add up to 388,
-// which takes about 600,000 tries. All digits are public.
+// which takes about 900,000 tries. All digits are public.
 //
 // A key must sign only one digest. With two signatures anyone can forge.
 //
@@ -139,7 +139,7 @@ pub fn public_key(seed: &[u8; 32]) -> Vec<u8> {
 
 /// Looks for a salt that `sign` accepts, from `SALT_LEN` random bytes on,
 /// whose first four it replaces with a counter. None if a length is wrong, or
-/// if 2^25 tries find nothing, which has a chance of about e^-50.
+/// if 2^25 tries find nothing, which has a chance of about e^-38.
 pub fn find_salt(pk: &[u8], digest: &[u8; 32], random: &[u8]) -> Option<Vec<u8>> {
     if pk.len() != PK_LEN || random.len() != SALT_LEN {
         return None;
