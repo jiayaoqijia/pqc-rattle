@@ -1,0 +1,54 @@
+# What the code and the test vectors here follow, and the version that we have
+# looked at. tools/upstream.py reports what has changed since.
+#
+# git REPOSITORY REF COMMIT : PATHS    (: FILES HERE)
+# draft NAME REVISION STATE            (: FILES HERE)
+# page URL STATUS                      (: FILES HERE)
+#
+# Change a line only in the commit that brings the change here, or that says
+# why nothing has to change.
+
+# Rattle itself
+git anthropics/rattle refs/heads/main 3237c1496 : . : MODULE.bazel README.md SOUNDNESS.md
+
+# Schemes that can still change
+git valargroup/bonsai refs/heads/main 3ce1dfa1cc09 : docs/spec.md src tests LICENSE : crates/bonsai
+git ethereum/lean-sphincs refs/heads/main 8cc0d76056d9 : README.md scripts evm/sphincs.py evm/test_sphincs.py evm/src LICENSE-MIT : crates/lean
+git ethereum/lean-xmss refs/heads/main 3b90ffe0b12c : README.md scripts evm/xmss.py evm/src LICENSE-MIT : crates/lean
+git SHRINCS/shrincs-bip refs/heads/main 72c56c18557e : SHRINCS.md docs impl tests leaf-version-0xC2.mediawiki : crates/shrincs
+git SHRINCS/libshrincs refs/heads/main e33b4a62a686 : README.md src test : crates/shrincs
+git kaspanet/rusty-kaspa refs/pull/1201/head 9fed92b01d82 : crypto/txscript/src/opcodes/wots_c.rs crypto/txscript/src/opcodes/wots_c_params.rs crypto/txscript/src/opcodes/test-data : crates/wotsc
+git dogecoinfoundation/libdogecoin refs/heads/0.1.5-dev bf3f9df41263 : src/raccoon_g src/pqc_raccoon.c include/dogecoin/pqc_raccoon.h contrib/raccoon_g : crates/raccoong
+git starknet-io/starknet.js refs/heads/develop 03a27fbb93dd : src/slh-dsa src/thirdParty/noble-post-quantum __mocks__/slhDsa : crates/slhdsa
+git zakura-core/zakura refs/heads/main a51e4b63ccc8 : crates/zakura-quic/src/tls/hybrid.rs crates/zakura-quic/src/tls/hybrid crates/zakura-quic/src/tls/mlkem.rs : crates/hybrid
+git blueshift-gg/solana-winternitz refs/heads/main 9b6b82d78087 : README.md src tests LICENSE : crates/winternitz
+git stx-labs/stacks-quantum refs/heads/main 2ac3f8429edf : mainnet/Lamport-format-appendix.md vault/contracts/lamport.clar vault/src/lamport.mjs : crates/lamport
+git dconnolly/draft-connolly-cfrg-xwing-kem refs/heads/main 984c2f7a93b8 : draft-connolly-cfrg-xwing-kem.md spec : crates/hybrid
+git pqov/pqov refs/heads/main 7409e038d2be : src nist-submission-project : crates/uov
+
+# Reference code, which may get fixes
+git open-quantum-safe/liboqs refs/heads/main 1208bb3cd : src/kem/hqc docs/algorithms/kem/hqc.yml : crates/hqc
+git microsoft/PQCrypto-LWEKE refs/heads/master c62e52498 : FrodoKEM/src FrodoKEM/KAT FrodoKEM/README.md : crates/frodo
+git pq-crystals/dilithium refs/heads/master d35ba3fe5449 : ref : crates/mldsa
+git pq-crystals/kyber refs/heads/main 3edd5af59919 : ref : crates/mlkem
+git sphincs/sphincsplus refs/heads/master 7ec789ace687 : ref : crates/slhdsa
+git XMSS/xmss-reference refs/heads/master 171ccbd26f09 : . : crates/xmss
+git cisco/hash-sigs refs/heads/master 77688282cbfc : . : crates/lms
+git jschanck/ntru refs/heads/master 6d96ed374600 : ref-common ref-hps2048509 ref-hrss701 : crates/ntru
+git companyzero/sntrup4591761 refs/heads/master 9e0f3af2f07a : . : crates/ntruprime
+git BLAKE3-team/BLAKE3 refs/heads/master 3d2992d47ca4 : reference_impl test_vectors : crates/blake3
+
+# Test vectors
+git usnistgov/ACVP-Server refs/heads/master c719d09ba : gen-val/json-files/ML-DSA* gen-val/json-files/ML-KEM* gen-val/json-files/SLH-DSA* gen-val/json-files/LMS* : vectors
+git C2SP/wycheproof refs/heads/main cb2308fa3 : testvectors_v1/mlkem_* testvectors_v1/mldsa_* testvectors_v1/x25519_test.json : vectors
+
+# Internet drafts
+draft draft-connolly-cfrg-xwing-kem 11 Active : crates/hybrid/src/xwing.rs
+draft draft-ietf-tls-ecdhe-mlkem 05 Active : crates/hybrid
+draft draft-ietf-sshm-ntruprime-ssh 06 Active : crates/hybrid
+
+# Standards that NIST has announced: FN-DSA (Falcon) and HQC
+page https://csrc.nist.gov/pubs/fips/206/ipd 404 : crates/falcon
+page https://csrc.nist.gov/pubs/fips/206/final 404 : crates/falcon
+page https://csrc.nist.gov/pubs/fips/207/ipd 404 : crates/hqc
+page https://csrc.nist.gov/pubs/fips/207/final 404 : crates/hqc

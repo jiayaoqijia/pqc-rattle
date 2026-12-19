@@ -58,6 +58,19 @@ to it.
 5. List what you followed, and where the vectors came from, in
    [THIRD_PARTY.md](THIRD_PARTY.md).
 
+## Following upstream
+
+Many schemes here are drafts that still change. `tools/upstream.txt` lists the
+projects and documents that each crate follows, with the version that we have
+looked at, and this reports what has changed since:
+
+```sh
+python3 -I tools/upstream.py
+```
+
+A new scheme needs a line there too. Change a line only together with the code
+that follows the new version, or with the reason why nothing has to change.
+
 ## Commits and pull requests
 
 - Start a commit's subject with the part that it changes, such as
