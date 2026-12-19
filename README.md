@@ -53,10 +53,10 @@ proofs and without optimization.
 | ML-KEM | 512, 768, 1024 | yes | yes, 390 checks | yes, 390 checks | not run yet | none written |
 | ML-DSA | 44, 65, 87 | yes | yes, 339 checks | yes, 339 checks | not run yet | none written |
 | SLH-DSA | SHA2 and SHAKE, 128s/128f/192s/192f/256s/256f | yes | yes, 108 checks | compiles, vectors not run yet | not run yet | none written |
-| LMS / HSS | SHA-256 and SHAKE256, n = 32 and 24, W1/2/4/8, H5 to H25 | yes | yes, 499 checks (see limits) | compiles, vectors not run yet | not run yet | none written |
+| LMS / HSS | SHA-256 and SHAKE256, n = 32 and 24, W1/2/4/8, H5 to H25 | yes | yes, 499 checks (see limits) | yes, 499 checks | not run yet | none written |
 | XMSS | all 21 sets of RFC 8391 and SP 800-208 | yes | yes, 224 checks (see limits) | compiles, vectors not run yet | not run yet | none written |
 | XMSS^MT | all 56 sets of RFC 8391 and SP 800-208 | yes | self-consistency only, 150 checks (see limits) | compiles, vectors not run yet | not run yet | none written |
-| Falcon | 512, 1024 | yes | yes, 2800 checks | yes, 2600 of them | not run yet | none written |
+| Falcon | 512, 1024 | yes | yes, 2800 checks | yes, 2800 checks | not run yet | none written |
 | FrodoKEM, eFrodoKEM | 640, 976, 1344, each with AES and SHAKE | yes | yes, 96 checks | yes, 96 checks | not run yet | none written |
 | NTRU | hps2048509, hps2048677, hps4096821, hps40961229, hrss701, hrss1373 | yes | yes, 420 checks | yes, 420 checks | not run yet | none written |
 | NTRU Prime | sntrup and ntrulpr 653, 761, 857, 953, 1013, 1277 | yes | yes, 420 checks | yes, 420 checks | not run yet | none written |
@@ -65,6 +65,12 @@ proofs and without optimization.
 "Not run yet" means exactly that. No proved build has been tried, so
 nothing here has a memory-safety verdict yet. Rattle makes no guarantees
 for a build without proofs.
+
+Under rustc, every scheme was also called with damaged and random keys,
+ciphertexts and signatures, about 320,000 calls in all. This found one
+panic, in Falcon signing with a malformed secret key, which is now refused.
+The other functions returned without a panic. The program that did this is
+not in the repository.
 
 ### Where the vectors come from, and their limits
 
