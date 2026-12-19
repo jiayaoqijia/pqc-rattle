@@ -1,0 +1,12 @@
+[package]
+name = "xmss-kat"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "xmss-kat"
+path = "src/main.rs"
+
+[dependencies]
+katfile = { path = "../../crates/katfile" }
+xmss = { path = "../../crates/xmss" }
