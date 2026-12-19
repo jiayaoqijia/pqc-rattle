@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "uov_kat",
+    o3 = True,
+    deps = [
+        "@rattle//library/std",
+        "//crates/katfile",
+        "//crates/nistrng",
+        "//crates/sha3",
+        "//crates/uov",
+    ],
+)

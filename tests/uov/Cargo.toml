@@ -1,0 +1,17 @@
+[package]
+name = "uov-kat"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "uov-kat"
+path = "src/main.rs"
+
+[dependencies]
+katfile = { path = "../../crates/katfile" }
+nistrng = { path = "../../crates/nistrng" }
+sha3 = { path = "../../crates/sha3" }
+uov = { path = "../../crates/uov" }
