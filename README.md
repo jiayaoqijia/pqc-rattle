@@ -108,6 +108,60 @@ are the only evidence of it.
 
 "See limits" refers to [vectors/README.md](vectors/README.md).
 
+## Who uses these schemes
+
+The chains and most of the web products below come from
+[PQ Tracker](https://pqtracker.xyz) as it stood on 19 December 2026. We have
+not checked each entry ourselves, and this changes every week. None of these
+projects uses the code in this repository.
+
+| Scheme here | Chains: live on a main network | Chains: test networks and prototypes | Web and apps |
+|---|---|---|---|
+| ML-KEM-768 | Bittensor (hiding pending transactions). With X25519: Filecoin nodes, NEAR's MPC nodes, one Internet Computer subnet | | With X25519, for TLS: Chrome, Edge, Firefox, Safari, Cloudflare, Fastly, Akamai, CloudFront, Google Cloud, Azure Front Door, OpenSSL, Go, NGINX, HAProxy. Also [OpenSSH](https://www.openssh.com/pq.html) and [Signal](https://signal.org/blog/spqr/) |
+| ML-KEM-1024 | With X25519: Zcash's Zakura nodes, opt-in | Zakura nodes | |
+| ML-DSA-44 | Bittensor (block and finality votes), Stellar (contracts) | Tezos, XRP Ledger, BNB Smart Chain, Conflux | Let's Encrypt account keys, DigiCert private certificates |
+| ML-DSA-65 | Sui, NEAR, Bittensor, ArcBlock and Dora Vota accounts; Stellar and Robinhood Chain contracts | X Layer, XRP Ledger, Polygon | DigiCert private certificates |
+| ML-DSA-87 | Stellar (contracts) | | DigiCert private certificates |
+| SLH-DSA-SHA2-128s | ArcBlock accounts; Arc, Bitcoin Cash and Robinhood Chain contracts | Aptos, XRP Ledger, Polygon, Conflux | |
+| SLH-DSA-SHAKE-128s | Bittensor | Tempo | |
+| Falcon-512 | Bittensor accounts; contracts on Starknet, Solana, Hyperliquid and Bitcoin Cash | TRON, XRP Ledger, Conflux | |
+| Falcon-1024 | Algorand (accounts and State Proofs), Bittensor | | |
+| LMS | Bitcoin Cash (contracts) | | |
+| sntrup761 | | | With X25519: [OpenSSH](https://www.openssh.com/pq.html), its default from 9.0 until ML-KEM replaced it in 10.0 |
+
+Chrome and Cloudflare also accept ML-DSA certificates, in private PKIs and from
+origin servers. The contracts are often experiments by third parties, and some
+are known only from what their makers say. Many more chains have drafts or
+plans, mostly for ML-DSA and SLH-DSA. We found no user of FrodoKEM, NTRU or HQC
+in these sources.
+
+The same scheme does not always mean the same bytes. Algorand has its own
+deterministic Falcon with another signature format, some Falcon contracts use
+another hash function, and each chain decides what exactly is signed. Nothing
+here has been tested against a chain's own transactions.
+
+### What they use that is not here
+
+- **X25519**, and so the hybrid key exchanges X25519MLKEM768, X25519MLKEM1024
+  and X-Wing. Only their ML-KEM half is here. X-Wing is planned by Arc and
+  Canton.
+- **leanSPHINCS and leanXMSS**: Ethereum's plans for accounts and consensus,
+  which Optimism, Filecoin, Ethereum Classic and others mean to follow. A few
+  contracts on Ethereum and Gnosis Chain already check leanSPHINCS.
+- **SHRINCS**: Bitcoin's draft BIP 363, and the validators of XRP Ledger's test
+  network.
+- **Bonsai** (Zcash, live) and **UOV** (XRP Ledger's test network).
+- **Other forms of schemes that are here**: Pearl's XMSS with trees of height 5
+  (live), which RFC 8391 does not define; Decred's sntrup4591761 (live), from
+  before round 3; Starknet's SLH-DSA with BLAKE2s; and Kyber, the forerunner of
+  ML-KEM, which the published designs of
+  [iMessage](https://security.apple.com/blog/imessage-pq3/) and
+  [Signal's handshake](https://signal.org/docs/specifications/pqxdh/) name.
+- **One-time signatures and early proposals**: Winternitz (Solana), Lamport
+  (Stacks), WOTS+C (Kaspa), Ax (Solana) and Raccoon-G (Dogecoin).
+
+We have not checked which XMSS parameters Tezos tests.
+
 ## Building with Rattle
 
 This needs x86-64 Linux and [Bazel](https://bazel.build) 9.3.1.
