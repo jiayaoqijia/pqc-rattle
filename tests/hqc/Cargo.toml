@@ -1,0 +1,14 @@
+[package]
+name = "hqc-kat"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "hqc-kat"
+path = "src/main.rs"
+
+[dependencies]
+hqc = { path = "../../crates/hqc" }
+katfile = { path = "../../crates/katfile" }
+nistrng = { path = "../../crates/nistrng" }
+sha3 = { path = "../../crates/sha3" }

@@ -49,6 +49,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "hqc"
+version = "0.1.0"
+dependencies = [
+ "sha3",
+]
+
+[[package]]
+name = "hqc-kat"
+version = "0.1.0"
+dependencies = [
+ "hqc",
+ "katfile",
+ "nistrng",
+ "sha3",
+]
+
+[[package]]
 name = "katfile"
 version = "0.1.0"
 

@@ -1,0 +1,9 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "hqc",
+    deps = [
+        "@rattle//library/std",
+        "//crates/sha3",
+    ],
+)

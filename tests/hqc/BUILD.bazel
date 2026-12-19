@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "hqc_kat",
+    deps = [
+        "@rattle//library/std",
+        "//crates/hqc",
+        "//crates/katfile",
+        "//crates/nistrng",
+        "//crates/sha3",
+    ],
+)
