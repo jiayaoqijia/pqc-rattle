@@ -2,10 +2,10 @@
 // use them. An attacker has to break both halves.
 //
 //   Set                      Used as                         Source
-//   X25519MLKEM768           TLS 1.3 group                   draft-ietf-tls-ecdhe-mlkem-05
+//   X25519MLKEM768           TLS 1.3 group                   RFC 10024
 //   X25519MLKEM1024          private group of Zakura (Zcash) zakura-core/zakura, commit 3a5ad9b
 //   MLKEM768X25519_SHA256    mlkem768x25519-sha256 in SSH    RFC 10042
-//   SNTRUP761X25519_SHA512   sntrup761x25519-sha512 in SSH   draft-ietf-sshm-ntruprime-ssh-06
+//   SNTRUP761X25519_SHA512   sntrup761x25519-sha512 in SSH   RFC 9941
 //
 // Each share is the KEM's public key or ciphertext, then the X25519 key. TLS
 // takes the two secrets one after the other, the KEM's first, and SSH their

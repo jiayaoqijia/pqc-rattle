@@ -42,10 +42,11 @@ git BLAKE3-team/BLAKE3 refs/heads/master 3d2992d47ca4 : reference_impl test_vect
 git usnistgov/ACVP-Server refs/heads/master c719d09ba : gen-val/json-files/ML-DSA* gen-val/json-files/ML-KEM* gen-val/json-files/SLH-DSA* gen-val/json-files/LMS* : vectors
 git C2SP/wycheproof refs/heads/main cb2308fa3 : testvectors_v1/mlkem_* testvectors_v1/mldsa_* testvectors_v1/x25519_test.json : vectors
 
-# Internet drafts
+# Internet drafts. Those in state RFC came out as RFC 10024 and RFC 9941, in
+# this order.
 draft draft-connolly-cfrg-xwing-kem 11 Active : crates/hybrid/src/xwing.rs
-draft draft-ietf-tls-ecdhe-mlkem 05 Active : crates/hybrid
-draft draft-ietf-sshm-ntruprime-ssh 06 Active : crates/hybrid
+draft draft-ietf-tls-ecdhe-mlkem 05 RFC : crates/hybrid
+draft draft-ietf-sshm-ntruprime-ssh 06 RFC : crates/hybrid
 
 # Standards that NIST has announced: FN-DSA (Falcon) and HQC
 page https://csrc.nist.gov/pubs/fips/206/ipd 404 : crates/falcon

@@ -108,7 +108,7 @@ flowchart TB
 | Scheme | Parameter sets | Follows | Crate | Checks |
 |---|---|---|---|---:|
 | **ML-KEM** | 512, 768, 1024 | FIPS 203[^fips203] | [`mlkem`](crates/mlkem) | 513 |
-| **Hybrids with X25519** | X25519MLKEM768, X25519MLKEM1024, mlkem768x25519-sha256, sntrup761x25519-sha512, X-Wing | TLS and SSH drafts[^hybrids] | [`hybrid`](crates/hybrid) | 108 |
+| **Hybrids with X25519** | X25519MLKEM768, X25519MLKEM1024, mlkem768x25519-sha256, sntrup761x25519-sha512, X-Wing | RFC 10024 for TLS, RFC 10042 and RFC 9941 for SSH, X-Wing's draft, Zakura[^hybrids] | [`hybrid`](crates/hybrid) | 108 |
 | X25519 | | RFC 7748 | [`x25519`](crates/x25519) | 1,048 |
 | HQC | 1, 3, 5 | reference code of 2026-10-12[^hqc] | [`hqc`](crates/hqc) | 180 |
 | FrodoKEM, eFrodoKEM | 640, 976, 1344, each with AES or SHAKE | ISO submission, and round 3[^frodo] | [`frodo`](crates/frodo) | 96 |
